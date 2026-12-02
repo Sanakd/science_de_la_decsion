@@ -1,0 +1,3488 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decision Theory Under Uncertainty — Solver &amp; Analyzer</title>
+  <style>
+    :root {
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+      /* Light Theme: Soothing Sage-Green & Soft-Slate Neutrals */
+      --bg-app: #f3f6f4;
+      --bg-surface: #ffffff;
+      --bg-subtle: #edf2ee;
+      --bg-muted: #f8faf8;
+      --bg-header: rgba(255, 255, 255, 0.88);
+      --border: #d9e2dc;
+      --border-strong: #c0cec4;
+
+      --text-primary: #1c2822;
+      --text-secondary: #4a5b52;
+      --text-muted: #6b7d73;
+
+      --sage: #467856;
+      --sage-hover: #386346;
+      --sage-soft: #e6f0ea;
+      --sage-border: #b6d1bf;
+      --sage-text: #2a5438;
+
+      --slate: #475569;
+      --slate-soft: #eef2f6;
+      --slate-border: #cbd5e1;
+
+      --pos-text: #246a45;
+      --pos-bg: #eef8f2;
+      --neg-text: #b4433e;
+      --neg-bg: #fdf1f0;
+
+      --warn-text: #9a5b13;
+      --warn-bg: #fef7e6;
+      --warn-border: #ebd09e;
+
+      --accent-teal: #2d6f76;
+      --accent-teal-bg: #e8f4f5;
+      --accent-indigo: #4b5c8a;
+      --accent-indigo-bg: #eef1f8;
+      --accent-amber: #9b6418;
+      --accent-amber-bg: #fcf4e4;
+      --accent-plum: #6d4c7d;
+      --accent-plum-bg: #f4eef7;
+
+      --shadow-sm: 0 1px 2px rgba(24, 38, 30, 0.05);
+      --shadow-md: 0 6px 20px rgba(24, 38, 30, 0.08);
+      --shadow-lg: 0 18px 48px rgba(18, 30, 23, 0.18);
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    html[data-theme="dark"] {
+      --bg-app: #101513;
+      --bg-surface: #18201d;
+      --bg-subtle: #202a26;
+      --bg-muted: #141b18;
+      --bg-header: rgba(24, 32, 29, 0.88);
+      --border: #2a3630;
+      --border-strong: #3b4b43;
+
+      --text-primary: #e7eee9;
+      --text-secondary: #b5c4bb;
+      --text-muted: #84968c;
+
+      --sage: #6fa882;
+      --sage-hover: #82ba94;
+      --sage-soft: rgba(111, 168, 130, 0.15);
+      --sage-border: rgba(111, 168, 130, 0.38);
+      --sage-text: #95cea7;
+
+      --slate: #94a3b8;
+      --slate-soft: rgba(148, 163, 184, 0.13);
+      --slate-border: rgba(148, 163, 184, 0.3);
+
+      --pos-text: #85cfa0;
+      --pos-bg: rgba(74, 154, 106, 0.13);
+      --neg-text: #ec8f89;
+      --neg-bg: rgba(212, 95, 89, 0.13);
+
+      --warn-text: #edc06d;
+      --warn-bg: rgba(217, 155, 46, 0.14);
+      --warn-border: rgba(217, 155, 46, 0.36);
+
+      --accent-teal: #73bfc7;
+      --accent-teal-bg: rgba(115, 191, 199, 0.15);
+      --accent-indigo: #9db0e0;
+      --accent-indigo-bg: rgba(157, 176, 224, 0.16);
+      --accent-amber: #eab867;
+      --accent-amber-bg: rgba(234, 184, 103, 0.16);
+      --accent-plum: #c49ed6;
+      --accent-plum-bg: rgba(196, 158, 214, 0.16);
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 20px 56px rgba(0, 0, 0, 0.6);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sticky Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--sage-soft);
+      border: 1px solid var(--sage-border);
+      color: var(--sage);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .brand-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .pill-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .pill-btn.active {
+      background: var(--bg-surface);
+      color: var(--sage-text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--sage);
+      border-color: var(--sage);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--sage-hover);
+      border-color: var(--sage-hover);
+    }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .btn-icon {
+      padding: 7px 9px;
+    }
+
+    .btn-danger-ghost {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 4px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--neg-bg);
+      color: var(--neg-text);
+    }
+
+    .btn-danger-ghost:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    /* Quick Nav Strip */
+    .subnav {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 0 20px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--sage-text);
+      background: var(--sage-soft);
+      border-color: var(--sage-border);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 20px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Warning Banner */
+    .alert-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 13px;
+    }
+
+    .alert-banner.hidden {
+      display: none;
+    }
+
+    .alert-banner ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+    }
+
+    /* Cards & Sections */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--bg-muted);
+    }
+
+    .card-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .card-body {
+      padding: 18px 20px;
+    }
+
+    .section-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--sage-soft);
+      color: var(--sage-text);
+      border: 1px solid var(--sage-border);
+    }
+
+    .section-tag.slate {
+      background: var(--slate-soft);
+      color: var(--slate);
+      border-color: var(--slate-border);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      line-height: 1.35;
+    }
+
+    .badge-sage {
+      background: var(--sage-soft);
+      color: var(--sage-text);
+      border: 1px solid var(--sage-border);
+    }
+
+    .badge-teal {
+      background: var(--accent-teal-bg);
+      color: var(--accent-teal);
+      border: 1px solid rgba(45, 111, 118, 0.25);
+    }
+
+    .badge-indigo {
+      background: var(--accent-indigo-bg);
+      color: var(--accent-indigo);
+      border: 1px solid rgba(75, 92, 138, 0.25);
+    }
+
+    .badge-amber {
+      background: var(--accent-amber-bg);
+      color: var(--accent-amber);
+      border: 1px solid rgba(155, 100, 24, 0.25);
+    }
+
+    .badge-plum {
+      background: var(--accent-plum-bg);
+      color: var(--accent-plum);
+      border: 1px solid rgba(109, 76, 125, 0.25);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .badge-neutral {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    /* Comparison Table / Grid */
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 1080px) {
+      .comparison-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .comparison-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .crit-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .crit-card.shifted {
+      border-color: var(--accent-amber);
+      background: linear-gradient(180deg, var(--accent-amber-bg) 0%, var(--bg-surface) 38%);
+    }
+
+    .crit-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .crit-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .crit-formula {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .crit-vs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .crit-side {
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .crit-side-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .crit-winner {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--sage-text);
+    }
+
+    .crit-val {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .info-callout {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: var(--slate-soft);
+      border: 1px solid var(--slate-border);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .info-callout strong {
+      color: var(--text-primary);
+    }
+
+    /* Parameters Grid */
+    .params-layout {
+      display: grid;
+      grid-template-columns: 1.05fr 1.95fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .params-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .subcard {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    .subcard-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .subcard-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .subcard-body {
+      padding: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .field-sym {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 7px 9px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--sage);
+      box-shadow: 0 0 0 3px var(--sage-soft);
+    }
+
+    input.input-sm {
+      padding: 5px 7px;
+      font-size: 12.5px;
+    }
+
+    input.input-warn {
+      border-color: var(--warn-text);
+      background: var(--warn-bg);
+    }
+
+    .alpha-box {
+      padding: 12px;
+      border-radius: 9px;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .alpha-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--sage);
+      cursor: pointer;
+    }
+
+    .alpha-num {
+      width: 78px !important;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .alpha-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      width: 100%;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: var(--bg-muted);
+      white-space: nowrap;
+    }
+
+    td.right, th.right {
+      text-align: right;
+    }
+
+    td.center, th.center {
+      text-align: center;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Matrix Tables */
+    .matrix-table th, .matrix-table td {
+      border-right: 1px solid var(--border);
+    }
+
+    .matrix-table th:last-child, .matrix-table td:last-child {
+      border-right: none;
+    }
+
+    .matrix-table thead th {
+      border-bottom: 1px solid var(--border-strong);
+      padding: 10px 12px;
+    }
+
+    .scenario-th-meta {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .strategy-cell {
+      min-width: 170px;
+      background: var(--bg-muted);
+    }
+
+    .strategy-name {
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .strategy-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .matrix-cell {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background-color 0.12s ease, box-shadow 0.12s ease;
+      position: relative;
+      min-width: 112px;
+    }
+
+    .matrix-cell:hover {
+      box-shadow: inset 0 0 0 2px var(--sage);
+      background: var(--sage-soft) !important;
+    }
+
+    .matrix-cell.pos {
+      color: var(--pos-text);
+      background: var(--pos-bg);
+    }
+
+    .matrix-cell.neg {
+      color: var(--neg-text);
+      background: var(--neg-bg);
+    }
+
+    .cell-main {
+      font-weight: 600;
+      font-size: 13px;
+      display: block;
+    }
+
+    .cell-sub {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .cell-tax-tag {
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .cell-tax-tag.taxed {
+      background: var(--accent-amber-bg);
+      color: var(--accent-amber);
+    }
+
+    .cell-tax-tag.exempt {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+    }
+
+    .crit-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      min-width: 122px;
+      background: var(--bg-surface);
+    }
+
+    .crit-col.winner-cell {
+      background: var(--sage-soft);
+      box-shadow: inset 0 0 0 1px var(--sage-border);
+    }
+
+    .crit-col.winner-cell-teal {
+      background: var(--accent-teal-bg);
+    }
+
+    .crit-col.winner-cell-indigo {
+      background: var(--accent-indigo-bg);
+    }
+
+    .crit-col.winner-cell-amber {
+      background: var(--accent-amber-bg);
+    }
+
+    .crit-col.winner-cell-plum {
+      background: var(--accent-plum-bg);
+    }
+
+    .crit-badges-wrap {
+      display: flex;
+      justify-content: flex-end;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .matrix-footer-row td {
+      background: var(--bg-muted);
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border-strong);
+      border-bottom: none;
+    }
+
+    .brackets-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .brackets-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bracket-footer {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .inline-flex-center {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Collapse toggle */
+    .collapsible-content.collapsed {
+      display: none;
+    }
+
+    /* SVG Sensitivity Chart */
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .chart-svg {
+      width: 100%;
+      min-width: 620px;
+      height: 300px;
+      display: block;
+    }
+
+    .interval-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .interval-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Modal Breakdown */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 19, 0.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      background: var(--bg-surface);
+      z-index: 2;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .step-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      background: var(--bg-muted);
+    }
+
+    .step-box h4 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .kv-row.total {
+      margin-top: 5px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border-strong);
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+
+    .formula-line {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      margin-top: 6px;
+      overflow-x: auto;
+    }
+
+    .modal-foot {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 120;
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      padding: 10px 15px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .view-hidden {
+      display: none !important;
+    }
+
+    @media print {
+      .topbar, .subnav, .btn, .pill-group, .alpha-presets {
+        display: none !important;
+      }
+      .card {
+        break-inside: avoid;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <path d="M14 17.5h7"></path>
+            <path d="M17.5 14v7"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" id="app-title">Decision Theory Under Uncertainty</h1>
+          <p class="brand-subtitle" id="app-subtitle">
+            <span>Théorie de la décision dans l'incertain</span>
+            <span>·</span>
+            <span id="header-dim-badge" class="num">4 × 5</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="pill-group" role="group" aria-label="Language">
+          <button class="pill-btn active" id="lang-en" data-lang="en">EN</button>
+          <button class="pill-btn" id="lang-fr" data-lang="fr">FR</button>
+        </div>
+
+        <div class="pill-group" role="group" aria-label="Decimal Precision" title="Display Decimal Precision">
+          <button class="pill-btn active" data-prec="auto" id="prec-auto">Auto</button>
+          <button class="pill-btn" data-prec="2" id="prec-2">2d</button>
+          <button class="pill-btn" data-prec="3" id="prec-3">3d</button>
+        </div>
+
+        <button class="btn btn-icon" id="theme-toggle" type="button" title="Toggle Light / Dark Theme">
+          <span id="theme-icon"></span>
+          <span id="theme-label">Dark</span>
+        </button>
+
+        <button class="btn" id="btn-reset" type="button">Reset Defaults</button>
+        <button class="btn" id="btn-import-json" type="button">Import JSON</button>
+        <button class="btn" id="btn-export-csv" type="button">Export CSV</button>
+        <button class="btn btn-primary" id="btn-export-json" type="button">Export JSON</button>
+        <input type="file" id="import-file-input" accept=".json,application/json" style="display:none" />
+      </div>
+    </div>
+
+    <div class="subnav">
+      <nav class="nav-links" aria-label="Page sections">
+        <a class="nav-link" href="#sec-comparison" data-i18n="navComparison">Pre-Tax vs. Post-Tax</a>
+        <a class="nav-link" href="#sec-inputs" data-i18n="navInputs">Parameters &amp; Brackets</a>
+        <a class="nav-link" href="#sec-pretax" data-i18n="navPreTax">Pre-Tax Matrices</a>
+        <a class="nav-link" href="#sec-posttax" data-i18n="navPostTax">Post-Tax Matrices</a>
+        <a class="nav-link" href="#sec-sensitivity" data-i18n="navSensitivity">Hurwicz Sensitivity</a>
+      </nav>
+
+      <div class="pill-group" role="group" aria-label="Matrix Scope Filter">
+        <button class="pill-btn active" data-scope="both" id="scope-both" data-i18n="scopeBoth">Both</button>
+        <button class="pill-btn" data-scope="pre" id="scope-pre" data-i18n="scopePre">Pre-Tax</button>
+        <button class="pill-btn" data-scope="post" id="scope-post" data-i18n="scopePost">Post-Tax</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Validation / Warning Alert Banner -->
+    <div id="warning-banner" class="alert-banner hidden" role="status">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+      </svg>
+      <div>
+        <strong id="warning-banner-title">Bracket / Input Notice</strong>
+        <ul id="warning-list"></ul>
+      </div>
+    </div>
+
+    <!-- Section 1: Side-by-Side Comparison Card -->
+    <section class="card" id="sec-comparison">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2 class="card-title">
+            <span class="section-tag" data-i18n="tagSummary">Summary</span>
+            <span data-i18n="compTitle">Pre-Tax vs. Post-Tax Decision Comparison</span>
+          </h2>
+          <p class="card-subtitle" data-i18n="compSubtitle">
+            All 6 classical decision criteria computed identically on Gross Payoffs (G_ij) and Net Payoffs After Taxes (G_net_ij).
+          </p>
+        </div>
+        <span class="badge badge-sage num" id="alpha-summary-badge">α = 0.25 (25%)</span>
+      </div>
+      <div class="card-body">
+        <div class="comparison-grid" id="comparison-grid"></div>
+        <div class="info-callout">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <div id="minimax-note-text"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Editable Inputs & Parameters -->
+    <section class="card" id="sec-inputs">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2 class="card-title">
+            <span class="section-tag slate" data-i18n="tagInputs">Model Inputs</span>
+            <span data-i18n="inputsTitle">Strategies, Scenarios, Fees &amp; Tiered Brackets</span>
+          </h2>
+          <p class="card-subtitle" data-i18n="inputsSubtitle">
+            Edit any cell below for instant recalculation across all matrices and decision criteria.
+          </p>
+        </div>
+        <button class="btn btn-sm" id="toggle-inputs-btn" type="button">Collapse Inputs</button>
+      </div>
+
+      <div class="card-body collapsible-content" id="inputs-collapsible">
+        <div class="params-layout">
+          <!-- Left: Global Parameters & Hurwicz -->
+          <div class="subcard">
+            <div class="subcard-head">
+              <h3 class="subcard-title" data-i18n="globalParamsTitle">Fees, Salvage &amp; Hurwicz Parameter</h3>
+            </div>
+            <div class="subcard-body">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="inp-f-achat">
+                    <span data-i18n="lblFAchat">Fixed Acquisition Fee</span>
+                    <span class="field-sym">F_achat</span>
+                  </label>
+                  <input type="number" step="any" min="0" id="inp-f-achat" class="num" />
+                </div>
+
+                <div class="field">
+                  <label for="inp-f-vente">
+                    <span data-i18n="lblFVente">Fixed Sale Fee</span>
+                    <span class="field-sym">F_vente</span>
+                  </label>
+                  <input type="number" step="any" min="0" id="inp-f-vente" class="num" />
+                </div>
+
+                <div class="field">
+                  <label for="inp-salvage">
+                    <span data-i18n="lblSalvage">Unsold Salvage Value / Unit</span>
+                    <span class="field-sym">V_rés</span>
+                  </label>
+                  <input type="number" step="any" min="0" id="inp-salvage" class="num" />
+                </div>
+
+                <div class="field">
+                  <label for="inp-currency">
+                    <span data-i18n="lblCurrency">Currency Symbol</span>
+                    <span class="field-sym">Unit</span>
+                  </label>
+                  <input type="text" maxlength="6" id="inp-currency" />
+                </div>
+
+                <div class="field full">
+                  <div class="alpha-box">
+                    <label for="inp-alpha-num" style="margin:0">
+                      <span data-i18n="lblAlpha">Hurwicz Optimism Coefficient</span>
+                      <span class="field-sym" id="alpha-pct-display">α = 0.25 (25%)</span>
+                    </label>
+                    <div class="alpha-row">
+                      <input type="range" id="inp-alpha-range" min="0" max="1" step="0.01" />
+                      <input type="number" id="inp-alpha-num" class="alpha-num" min="0" max="1" step="0.01" />
+                    </div>
+                    <div class="alpha-presets">
+                      <button type="button" class="btn btn-sm alpha-preset-btn" data-alpha="0">0.00 (Wald)</button>
+                      <button type="button" class="btn btn-sm alpha-preset-btn" data-alpha="0.25">0.25</button>
+                      <button type="button" class="btn btn-sm alpha-preset-btn" data-alpha="0.5">0.50</button>
+                      <button type="button" class="btn btn-sm alpha-preset-btn" data-alpha="0.75">0.75</button>
+                      <button type="button" class="btn btn-sm alpha-preset-btn" data-alpha="1">1.00 (Maximax)</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Strategies Table -->
+          <div class="subcard">
+            <div class="subcard-head">
+              <h3 class="subcard-title" data-i18n="strategiesTitle">Strategies (Purchase Quantities Q_i) &amp; Cost Resolution</h3>
+              <button class="btn btn-sm btn-primary" id="btn-add-strategy" type="button">+ Add Strategy</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="colStrategy">Strategy</th>
+                    <th data-i18n="colCode">Code</th>
+                    <th class="right" data-i18n="colQty">Quantity (Q_i)</th>
+                    <th class="right">P_achat</th>
+                    <th class="right">Subsidy (s)</th>
+                    <th class="right">Cost(Q_i)</th>
+                    <th class="center" data-i18n="colBracketStatus">Bracket</th>
+                    <th class="center" style="width:42px"></th>
+                  </tr>
+                </thead>
+                <tbody id="strategies-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scenarios Table -->
+        <div class="subcard" style="margin-top:18px;">
+          <div class="subcard-head">
+            <h3 class="subcard-title" data-i18n="scenariosTitle">Scenarios / States of Nature (Editable Columns)</h3>
+            <button class="btn btn-sm btn-primary" id="btn-add-scenario" type="button">+ Add Scenario</button>
+          </div>
+          <div class="table-wrap">
+            <table id="scenarios-table">
+              <thead id="scenarios-thead"></thead>
+              <tbody id="scenarios-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tiered Brackets Side-by-Side -->
+        <div class="brackets-grid">
+          <!-- Subsidy Brackets -->
+          <div class="subcard">
+            <div class="subcard-head">
+              <h3 class="subcard-title" data-i18n="subsidyBracketsTitle">Subsidy Rate Brackets (s by Q_i)</h3>
+              <button class="btn btn-sm" id="btn-add-subsidy-bracket" type="button">+ Add Bracket</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="colMinQty">Min Qty</th>
+                    <th data-i18n="colMaxQty">Max Qty</th>
+                    <th class="center" data-i18n="colAndAbove">And Above</th>
+                    <th class="right" data-i18n="colSubsidyRate">Subsidy (%)</th>
+                    <th class="center" style="width:38px"></th>
+                  </tr>
+                </thead>
+                <tbody id="subsidy-brackets-tbody"></tbody>
+              </table>
+            </div>
+            <div class="bracket-footer">
+              <div class="inline-flex-center">
+                <span data-i18n="lblFallbackSubsidy">Fallback if outside brackets (%):</span>
+                <input type="number" step="any" min="0" max="100" id="inp-fallback-subsidy" class="input-sm num" style="width:74px" />
+              </div>
+              <span id="subsidy-bracket-status"></span>
+            </div>
+          </div>
+
+          <!-- Unit Purchase Price Brackets -->
+          <div class="subcard">
+            <div class="subcard-head">
+              <h3 class="subcard-title" data-i18n="priceBracketsTitle">Unit Purchase Price Brackets (P_achat by Q_i)</h3>
+              <button class="btn btn-sm" id="btn-add-price-bracket" type="button">+ Add Bracket</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="colMinQty">Min Qty</th>
+                    <th data-i18n="colMaxQty">Max Qty</th>
+                    <th class="center" data-i18n="colAndAbove">And Above</th>
+                    <th class="right" data-i18n="colUnitPrice">Unit Price</th>
+                    <th class="center" style="width:38px"></th>
+                  </tr>
+                </thead>
+                <tbody id="price-brackets-tbody"></tbody>
+              </table>
+            </div>
+            <div class="bracket-footer">
+              <div class="inline-flex-center">
+                <span data-i18n="lblFallbackPrice">Fallback if outside brackets:</span>
+                <input type="number" step="any" min="0" id="inp-fallback-price" class="input-sm num" style="width:80px" />
+              </div>
+              <span id="price-bracket-status"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Pre-Tax Matrices -->
+    <div id="sec-pretax-wrap" style="display:flex;flex-direction:column;gap:20px;">
+      <section class="card" id="sec-pretax">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="card-title">
+              <span class="section-tag" data-i18n="tagPreTax">Pre-Tax</span>
+              <span data-i18n="preTaxPayoffTitle">Gross Payoff Matrix (G_ij) &amp; Decision Criteria</span>
+            </h2>
+            <p class="card-subtitle" data-i18n="clickCellHint">
+              Click any payoff cell to inspect the complete step-by-step formula breakdown.
+            </p>
+          </div>
+          <span class="badge badge-neutral">G_ij = min(Q_i, D_j) · P_vente,j − F_vente − Cost(Q_i)</span>
+        </div>
+        <div class="table-wrap">
+          <table class="matrix-table" id="pretax-payoff-table"></table>
+        </div>
+      </section>
+
+      <section class="card" id="sec-pretax-regret">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="card-title">
+              <span class="section-tag" data-i18n="tagPreTax">Pre-Tax</span>
+              <span data-i18n="preTaxRegretTitle">Pre-Tax Regret Matrix (R_ij) &amp; Savage Criterion</span>
+            </h2>
+            <p class="card-subtitle" data-i18n="regretHint">
+              R_ij = max_k G_kj − G_ij. Savage selects the strategy minimizing the maximum row regret.
+            </p>
+          </div>
+          <span class="badge badge-plum">Savage: min_i (max_j R_ij)</span>
+        </div>
+        <div class="table-wrap">
+          <table class="matrix-table" id="pretax-regret-table"></table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Section 4: Post-Tax Matrices -->
+    <div id="sec-posttax-wrap" style="display:flex;flex-direction:column;gap:20px;">
+      <section class="card" id="sec-posttax">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="card-title">
+              <span class="section-tag slate" data-i18n="tagPostTax">Post-Tax</span>
+              <span data-i18n="postTaxPayoffTitle">Net Payoff Matrix After Taxes (G_net_ij) &amp; Decision Criteria</span>
+            </h2>
+            <p class="card-subtitle" data-i18n="postTaxHint">
+              Tax rate t_j applies to the entire gain G_ij strictly when G_ij &gt; S_j. Click any cell to verify tax logic.
+            </p>
+          </div>
+          <span class="badge badge-neutral">G_net = G_ij · (1 − t_j) if G_ij &gt; S_j else G_ij</span>
+        </div>
+        <div class="table-wrap">
+          <table class="matrix-table" id="posttax-payoff-table"></table>
+        </div>
+      </section>
+
+      <section class="card" id="sec-posttax-regret">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="card-title">
+              <span class="section-tag slate" data-i18n="tagPostTax">Post-Tax</span>
+              <span data-i18n="postTaxRegretTitle">Post-Tax Regret Matrix (R_net_ij) &amp; Savage Criterion</span>
+            </h2>
+            <p class="card-subtitle" data-i18n="postTaxRegretHint">
+              R_net_ij = max_k G_net_kj − G_net_ij. Compare Post-Tax Savage against Pre-Tax Savage above.
+            </p>
+          </div>
+          <span class="badge badge-plum">Savage: min_i (max_j R_net_ij)</span>
+        </div>
+        <div class="table-wrap">
+          <table class="matrix-table" id="posttax-regret-table"></table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Section 5: Hurwicz Alpha Sensitivity Explorer -->
+    <section class="card" id="sec-sensitivity">
+      <div class="card-header">
+        <div class="card-title-group">
+          <h2 class="card-title">
+            <span class="section-tag" data-i18n="tagSensitivity">Sensitivity</span>
+            <span data-i18n="sensTitle">Hurwicz Criterion Sensitivity Across α ∈ [0, 1]</span>
+          </h2>
+          <p class="card-subtitle" data-i18n="sensSubtitle">
+            Linear payoff trajectories H_i(α) = α · max_j X_ij + (1 − α) · min_j X_ij. Click the chart to move α.
+          </p>
+        </div>
+        <div class="pill-group" role="group" aria-label="Sensitivity Tax Basis">
+          <button class="pill-btn active" data-sens="pre" id="sens-pre" data-i18n="sensPre">Pre-Tax</button>
+          <button class="pill-btn" data-sens="post" id="sens-post" data-i18n="sensPost">Post-Tax</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-wrap">
+          <svg id="hurwicz-svg" class="chart-svg" viewBox="0 0 860 300" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="interval-strip" id="hurwicz-intervals"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Step-by-Step Cell Breakdown Modal -->
+  <div id="cell-modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3 id="modal-title" style="margin:0;font-size:16px;">Step-by-Step Cell Breakdown</h3>
+          <p id="modal-subtitle" style="margin:3px 0 0;font-size:12.5px;color:var(--text-muted);"></p>
+        </div>
+        <button class="btn btn-sm" id="modal-close-btn" type="button">Close (Esc)</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-foot">
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" id="modal-prev-btn" type="button">← Prev Cell</button>
+          <button class="btn btn-sm" id="modal-next-btn" type="button">Next Cell →</button>
+        </div>
+        <span style="font-size:12px;color:var(--text-muted);" id="modal-nav-pos"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ================================================================
+       * 1. Constants, Defaults, and I18N Dictionary
+       * ================================================================ */
+      const EPS = 1e-9;
+      const STORAGE_THEME_KEY = "dt_solver_theme_v1";
+      const STORAGE_LANG_KEY = "dt_solver_lang_v1";
+
+      const STRATEGY_PALETTE = [
+        "#467856",
+        "#2d6f76",
+        "#4b5c8a",
+        "#9b6418",
+        "#6d4c7d",
+        "#a84e57",
+        "#4d7c0f",
+        "#0f766e"
+      ];
+
+      function createDefaultState() {
+        return {
+          currency: "€",
+          fAchat: 200,
+          fVente: 400,
+          salvageValue: 0,
+          alpha: 0.25,
+          fallbackSubsidyPct: 0,
+          fallbackUnitPrice: 3.00,
+          strategies: [
+            { id: "s1", name: "Strategy A", code: "NbA", quantity: 4500 },
+            { id: "s2", name: "Strategy B", code: "NbB", quantity: 10000 },
+            { id: "s3", name: "Strategy C", code: "NbC", quantity: 14500 },
+            { id: "s4", name: "Strategy D", code: "NbD", quantity: 23000 }
+          ],
+          scenarios: [
+            { id: "c1", name: "Parti I", demand: 5000, sellingPrice: 4.00, taxThreshold: 4000, taxRatePct: 15 },
+            { id: "c2", name: "Parti II", demand: 10000, sellingPrice: 4.50, taxThreshold: 5000, taxRatePct: 15 },
+            { id: "c3", name: "Parti III", demand: 15000, sellingPrice: 5.00, taxThreshold: 7000, taxRatePct: 18 },
+            { id: "c4", name: "Parti IV", demand: 20000, sellingPrice: 5.50, taxThreshold: 10000, taxRatePct: 20 },
+            { id: "c5", name: "Parti V", demand: 30000, sellingPrice: 6.00, taxThreshold: 16000, taxRatePct: 25 }
+          ],
+          subsidyBrackets: [
+            { id: "sb1", min: 3000, max: 5000, unbounded: false, valuePct: 1 },
+            { id: "sb2", min: 5001, max: 14000, unbounded: false, valuePct: 2 },
+            { id: "sb3", min: 14001, max: 22000, unbounded: false, valuePct: 3 },
+            { id: "sb4", min: 22001, max: null, unbounded: true, valuePct: 5 }
+          ],
+          priceBrackets: [
+            { id: "pb1", min: 3000, max: 6000, unbounded: false, value: 3.00 },
+            { id: "pb2", min: 6001, max: 14000, unbounded: false, value: 2.75 },
+            { id: "pb3", min: 14001, max: 22000, unbounded: false, value: 2.50 },
+            { id: "pb4", min: 22001, max: null, unbounded: true, value: 2.25 }
+          ]
+        };
+      }
+
+      const I18N = {
+        en: {
+          appTitle: "Decision Theory Under Uncertainty",
+          navComparison: "Pre-Tax vs. Post-Tax",
+          navInputs: "Parameters & Brackets",
+          navPreTax: "Pre-Tax Matrices",
+          navPostTax: "Post-Tax Matrices",
+          navSensitivity: "Hurwicz Sensitivity",
+          scopeBoth: "Both",
+          scopePre: "Pre-Tax",
+          scopePost: "Post-Tax",
+          resetDefaults: "Reset Defaults",
+          importJson: "Import JSON",
+          exportCsv: "Export CSV",
+          exportJson: "Export JSON",
+          themeLight: "Light",
+          themeDark: "Dark",
+          tagSummary: "Summary",
+          compTitle: "Pre-Tax vs. Post-Tax Decision Comparison",
+          compSubtitle: "All 6 classical decision criteria computed identically on Gross Payoffs (G_ij) and Net Payoffs After Taxes (G_net_ij).",
+          minimaxNote: "<strong>Minimax (Payoffs) vs. Minimax Regret (Savage):</strong> <em>Minimax on Payoffs</em> selects <code>min_i (max_j X_ij)</code> directly on the payoff table (identifying the strategy with the lowest best-case ceiling). In contrast, <em>Savage (Minimax Regret)</em> first constructs the Opportunity Loss / Regret matrix <code>R_ij = max_k X_kj − X_ij</code> and selects <code>min_i (max_j R_ij)</code> (minimizing the worst-case missed gain).",
+          tagInputs: "Model Inputs",
+          inputsTitle: "Strategies, Scenarios, Fees & Tiered Brackets",
+          inputsSubtitle: "Edit any cell below for instant recalculation across all matrices and decision criteria.",
+          collapseInputs: "Collapse Inputs",
+          expandInputs: "Expand Inputs",
+          globalParamsTitle: "Fees, Salvage & Hurwicz Parameter",
+          lblFAchat: "Fixed Acquisition Fee",
+          lblFVente: "Fixed Sale Fee",
+          lblSalvage: "Unsold Salvage Value / Unit",
+          lblCurrency: "Currency Symbol",
+          lblAlpha: "Hurwicz Optimism Coefficient",
+          strategiesTitle: "Strategies (Purchase Quantities Q_i) & Cost Resolution",
+          addStrategy: "+ Add Strategy",
+          colStrategy: "Strategy",
+          colCode: "Code",
+          colQty: "Quantity (Q_i)",
+          colBracketStatus: "Bracket",
+          scenariosTitle: "Scenarios / States of Nature (Editable Columns)",
+          addScenario: "+ Add Scenario",
+          rowScenarioName: "Scenario Name",
+          rowDemand: "Projected Demand (D_j)",
+          rowSellingPrice: "Unit Selling Price (P_vente,j)",
+          rowThreshold: "Tax Exemption Threshold (S_j)",
+          rowTaxRate: "Tax Rate if Gain > S_j (t_j %)",
+          subsidyBracketsTitle: "Subsidy Rate Brackets (s by Q_i)",
+          priceBracketsTitle: "Unit Purchase Price Brackets (P_achat by Q_i)",
+          addBracket: "+ Add Bracket",
+          colMinQty: "Min Qty",
+          colMaxQty: "Max Qty",
+          colAndAbove: "And Above",
+          colSubsidyRate: "Subsidy (%)",
+          colUnitPrice: "Unit Price",
+          lblFallbackSubsidy: "Fallback if outside brackets (%):",
+          lblFallbackPrice: "Fallback if outside brackets:",
+          tagPreTax: "Pre-Tax",
+          tagPostTax: "Post-Tax",
+          preTaxPayoffTitle: "Gross Payoff Matrix (G_ij) & Decision Criteria",
+          preTaxRegretTitle: "Pre-Tax Regret Matrix (R_ij) & Savage Criterion",
+          postTaxPayoffTitle: "Net Payoff Matrix After Taxes (G_net_ij) & Decision Criteria",
+          postTaxRegretTitle: "Post-Tax Regret Matrix (R_net_ij) & Savage Criterion",
+          clickCellHint: "Click any payoff cell to inspect the complete step-by-step formula breakdown.",
+          regretHint: "R_ij = max_k G_kj − G_ij. Savage selects the strategy minimizing the maximum row regret.",
+          postTaxHint: "Tax rate t_j applies to the entire gain G_ij strictly when G_ij > S_j. Click any cell to verify tax logic.",
+          postTaxRegretHint: "R_net_ij = max_k G_net_kj − G_net_ij. Compare Post-Tax Savage against Pre-Tax Savage above.",
+          tagSensitivity: "Sensitivity",
+          sensTitle: "Hurwicz Criterion Sensitivity Across α ∈ [0, 1]",
+          sensSubtitle: "Linear payoff trajectories H_i(α) = α · max_j X_ij + (1 − α) · min_j X_ij. Click the chart to move α.",
+          sensPre: "Pre-Tax",
+          sensPost: "Post-Tax",
+          preTaxLabel: "Pre-Tax",
+          postTaxLabel: "Post-Tax",
+          sameDecision: "Unchanged",
+          shiftedDecision: "Shifted",
+          tieLabel: "Tie",
+          colBestRow: "Column Best (max_k)",
+          maxRegretCol: "Max Regret (Savage)",
+          validBrackets: "Valid continuous coverage",
+          warnOutside: "Outside",
+          okStatus: "OK",
+          exemptTag: "Exempt ≤ S_j",
+          lossTag: "No tax ≤ 0",
+          taxedTag: "Tax",
+          modalTitle: "Step-by-Step Cell Breakdown",
+          closeEsc: "Close (Esc)",
+          prevCell: "← Prev Cell",
+          nextCell: "Next Cell →"
+        },
+        fr: {
+          appTitle: "Théorie de la décision dans l'incertain",
+          navComparison: "Avant vs. Après impôts",
+          navInputs: "Paramètres & Tranches",
+          navPreTax: "Matrices Avant impôts",
+          navPostTax: "Matrices Après impôts",
+          navSensitivity: "Sensibilité Hurwicz",
+          scopeBoth: "Tout afficher",
+          scopePre: "Avant impôts",
+          scopePost: "Après impôts",
+          resetDefaults: "Réinitialiser",
+          importJson: "Importer JSON",
+          exportCsv: "Exporter CSV",
+          exportJson: "Exporter JSON",
+          themeLight: "Clair",
+          themeDark: "Sombre",
+          tagSummary: "Synthèse",
+          compTitle: "Comparaison des décisions : Avant impôts vs. Après impôts",
+          compSubtitle: "Les 6 critères classiques calculés sur la matrice des gains bruts (G_ij) et la matrice des gains nets (G_net_ij).",
+          minimaxNote: "<strong>Minimax (sur Gains) vs. Minimax Regret (Savage) :</strong> Le critère <em>Minimax (sur Gains)</em> sélectionne <code>min_i (max_j X_ij)</code> directement sur les gains (en minimisant le plafond maximal). À l'inverse, <em>Savage (Minimax Regret)</em> calcule d'abord la matrice des regrets <code>R_ij = max_k X_kj − X_ij</code> puis sélectionne <code>min_i (max_j R_ij)</code>.",
+          tagInputs: "Données du modèle",
+          inputsTitle: "Stratégies, Scénarios, Frais & Tranches tarifaires",
+          inputsSubtitle: "Modifiez n'importe quelle valeur pour recalculer instantanément toutes les matrices et critères.",
+          collapseInputs: "Masquer les données",
+          expandInputs: "Afficher les données",
+          globalParamsTitle: "Frais fixes, Valeur résiduelle & Paramètre α",
+          lblFAchat: "Frais fixes d'acquisition",
+          lblFVente: "Frais fixes de vente",
+          lblSalvage: "Valeur résiduelle / invendu",
+          lblCurrency: "Symbole monétaire",
+          lblAlpha: "Coefficient d'optimisme (Hurwicz)",
+          strategiesTitle: "Stratégies (Quantités Q_i) & Coût d'acquisition",
+          addStrategy: "+ Ajouter stratégie",
+          colStrategy: "Stratégie",
+          colCode: "Code",
+          colQty: "Quantité (Q_i)",
+          colBracketStatus: "Tranche",
+          scenariosTitle: "Scénarios / États de la nature (Colonnes éditables)",
+          addScenario: "+ Ajouter scénario",
+          rowScenarioName: "Nom du scénario",
+          rowDemand: "Demande projetée (D_j)",
+          rowSellingPrice: "Prix de vente unitaire (P_vente,j)",
+          rowThreshold: "Seuil d'exemption fiscale (S_j)",
+          rowTaxRate: "Taux d'impôt si Gain > S_j (t_j %)",
+          subsidyBracketsTitle: "Tranches de subvention (s selon Q_i)",
+          priceBracketsTitle: "Tranches de prix d'achat (P_achat selon Q_i)",
+          addBracket: "+ Ajouter tranche",
+          colMinQty: "Qté min",
+          colMaxQty: "Qté max",
+          colAndAbove: "Et plus",
+          colSubsidyRate: "Subvention (%)",
+          colUnitPrice: "Prix unitaire",
+          lblFallbackSubsidy: "Repli hors tranches (%) :",
+          lblFallbackPrice: "Repli hors tranches :",
+          tagPreTax: "Avant impôts",
+          tagPostTax: "Après impôts",
+          preTaxPayoffTitle: "Matrice des gains bruts (G_ij) & Critères de décision",
+          preTaxRegretTitle: "Matrice des regrets avant impôts (R_ij) & Critère de Savage",
+          postTaxPayoffTitle: "Matrice des gains nets après impôts (G_net_ij) & Critères",
+          postTaxRegretTitle: "Matrice des regrets après impôts (R_net_ij) & Critère de Savage",
+          clickCellHint: "Cliquez sur n'importe quelle cellule pour afficher le détail étape par étape du calcul.",
+          regretHint: "R_ij = max_k G_kj − G_ij. Savage minimise le regret maximal par stratégie.",
+          postTaxHint: "L'impôt t_j s'applique sur la totalité du gain G_ij uniquement lorsque G_ij > S_j.",
+          postTaxRegretHint: "R_net_ij = max_k G_net_kj − G_net_ij. Comparez Savage après impôts avec la version avant impôts.",
+          tagSensitivity: "Sensibilité",
+          sensTitle: "Sensibilité du critère d'Hurwicz pour α ∈ [0, 1]",
+          sensSubtitle: "Droites H_i(α) = α · max_j X_ij + (1 − α) · min_j X_ij. Cliquez sur le graphique pour fixer α.",
+          sensPre: "Avant impôts",
+          sensPost: "Après impôts",
+          preTaxLabel: "Avant impôts",
+          postTaxLabel: "Après impôts",
+          sameDecision: "Identique",
+          shiftedDecision: "Modifiée",
+          tieLabel: "Ex æquo",
+          colBestRow: "Meilleur par scénario (max_k)",
+          maxRegretCol: "Regret max (Savage)",
+          validBrackets: "Couverture continue valide",
+          warnOutside: "Hors tranche",
+          okStatus: "OK",
+          exemptTag: "Exonéré ≤ S_j",
+          lossTag: "Perte ≤ 0",
+          taxedTag: "Impôt",
+          modalTitle: "Détail du calcul étape par étape",
+          closeEsc: "Fermer (Échap)",
+          prevCell: "← Cellule préc.",
+          nextCell: "Cellule suiv. →"
+        }
+      };
+
+      /* ================================================================
+       * 2. App State & UI Preferences
+       * ================================================================ */
+      let state = createDefaultState();
+      let lang = localStorage.getItem(STORAGE_LANG_KEY) || "en";
+      let precisionMode = "auto"; // "auto" | "2" | "3"
+      let scopeFilter = "both";   // "both" | "pre" | "post"
+      let sensBasis = "pre";      // "pre" | "post"
+      let inputsCollapsed = false;
+      let activeModalCell = null; // { i, j }
+      let lastComputed = null;
+      let uidCounter = 100;
+
+      function nextUid(prefix) {
+        uidCounter += 1;
+        return prefix + "_" + uidCounter;
+      }
+
+      /* ================================================================
+       * 3. Pure Helpers & Formatting
+       * ================================================================ */
+      function cleanFloat(n) {
+        if (!Number.isFinite(n)) return 0;
+        if (Math.abs(n) < 1e-12) return 0;
+        return Math.round(n * 1e10) / 1e10;
+      }
+
+      function toNum(v, fallback = 0) {
+        const parsed = typeof v === "number" ? v : parseFloat(v);
+        return Number.isFinite(parsed) ? parsed : fallback;
+      }
+
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatNumber(n, mode = precisionMode) {
+        const val = cleanFloat(n);
+        if (mode === "2") {
+          return val.toLocaleString(lang === "fr" ? "fr-FR" : "en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          });
+        }
+        if (mode === "3") {
+          return val.toLocaleString(lang === "fr" ? "fr-FR" : "en-US", {
+            minimumFractionDigits: 3,
+            maximumFractionDigits: 3
+          });
+        }
+        // "auto": show at least 2 decimals, or up to 4 if exact value needs more (e.g., .875 / .125)
+        const absVal = Math.abs(val);
+        const scaled2 = Math.round(absVal * 100);
+        const diff2 = Math.abs(absVal * 100 - scaled2);
+        let maxFrac = 2;
+        if (diff2 > 1e-6) {
+          const scaled3 = Math.round(absVal * 1000);
+          const diff3 = Math.abs(absVal * 1000 - scaled3);
+          maxFrac = diff3 > 1e-6 ? 4 : 3;
+        }
+        return val.toLocaleString(lang === "fr" ? "fr-FR" : "en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: maxFrac
+        });
+      }
+
+      function formatMoney(n, mode = precisionMode) {
+        const cur = (state.currency || "").trim();
+        const formatted = formatNumber(n, mode);
+        if (!cur) return formatted;
+        return lang === "fr" ? `${formatted} ${cur}` : `${formatted} ${cur}`;
+      }
+
+      function formatInt(n) {
+        return Math.round(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-US");
+      }
+
+      /* ================================================================
+       * 4. Mathematical Engine (Fully Generalized)
+       * ================================================================ */
+      function resolveBracket(qty, brackets, fallbackVal, valueKey) {
+        for (let bIdx = 0; bIdx < brackets.length; bIdx++) {
+          const b = brackets[bIdx];
+          const minQ = toNum(b.min, 0);
+          const maxQ = b.unbounded ? Infinity : toNum(b.max, minQ);
+          if (qty >= minQ - EPS && qty <= maxQ + EPS) {
+            return {
+              matched: true,
+              bracket: b,
+              bracketIndex: bIdx,
+              value: toNum(b[valueKey], fallbackVal)
+            };
+          }
+        }
+        return {
+          matched: false,
+          bracket: null,
+          bracketIndex: -1,
+          value: toNum(fallbackVal, 0)
+        };
+      }
+
+      function validateBrackets(brackets, label) {
+        const issues = [];
+        if (!brackets.length) {
+          issues.push(`${label}: No brackets defined.`);
+          return issues;
+        }
+        const sorted = brackets
+          .map((b, idx) => ({
+            idx,
+            min: toNum(b.min, 0),
+            max: b.unbounded ? Infinity : toNum(b.max, 0),
+            unbounded: !!b.unbounded
+          }))
+          .sort((a, b) => a.min - b.min);
+
+        for (let i = 0; i < sorted.length; i++) {
+          const cur = sorted[i];
+          if (!cur.unbounded && cur.max < cur.min) {
+            issues.push(`${label}: Bracket #${cur.idx + 1} has Max (${cur.max}) < Min (${cur.min}).`);
+          }
+          if (i < sorted.length - 1) {
+            const nxt = sorted[i + 1];
+            if (cur.unbounded || nxt.min <= cur.max) {
+              issues.push(`${label}: Overlap between bracket starting at ${cur.min} and ${nxt.min}.`);
+            } else if (nxt.min - cur.max > 1) {
+              issues.push(`${label}: Gap between ${cur.max} and ${nxt.min}.`);
+            }
+          }
+        }
+        return issues;
+      }
+
+      function computeCriteriaForMatrix(matrix, strategies, scenarios, alpha) {
+        const m = strategies.length;
+        const n = scenarios.length;
+        if (m === 0 || n === 0) {
+          return null;
+        }
+
+        const rowStats = [];
+        for (let i = 0; i < m; i++) {
+          const row = matrix[i];
+          let minVal = Infinity;
+          let maxVal = -Infinity;
+          let sum = 0;
+          for (let j = 0; j < n; j++) {
+            const v = row[j];
+            if (v < minVal) minVal = v;
+            if (v > maxVal) maxVal = v;
+            sum += v;
+          }
+          const meanVal = cleanFloat(sum / n);
+          const hurwiczVal = cleanFloat(alpha * maxVal + (1 - alpha) * minVal);
+          rowStats.push({
+            min: cleanFloat(minVal),
+            max: cleanFloat(maxVal),
+            mean: meanVal,
+            hurwicz: hurwiczVal,
+            maxRegret: 0
+          });
+        }
+
+        // Column maxima for Regret Matrix (Savage)
+        const colBest = [];
+        const colBestIndices = [];
+        for (let j = 0; j < n; j++) {
+          let best = -Infinity;
+          for (let i = 0; i < m; i++) {
+            if (matrix[i][j] > best) best = matrix[i][j];
+          }
+          best = cleanFloat(best);
+          colBest.push(best);
+          const winners = [];
+          for (let i = 0; i < m; i++) {
+            if (Math.abs(matrix[i][j] - best) <= EPS) winners.push(i);
+          }
+          colBestIndices.push(winners);
+        }
+
+        // Regret matrix R_ij = colBest_j - X_ij
+        const regretMatrix = [];
+        for (let i = 0; i < m; i++) {
+          const rRow = [];
+          let maxReg = -Infinity;
+          for (let j = 0; j < n; j++) {
+            const reg = cleanFloat(colBest[j] - matrix[i][j]);
+            rRow.push(reg);
+            if (reg > maxReg) maxReg = reg;
+          }
+          regretMatrix.push(rRow);
+          rowStats[i].maxRegret = cleanFloat(maxReg);
+        }
+
+        function pickBest(values, mode) {
+          let target = mode === "max" ? -Infinity : Infinity;
+          for (let i = 0; i < values.length; i++) {
+            if (mode === "max" && values[i] > target) target = values[i];
+            if (mode === "min" && values[i] < target) target = values[i];
+          }
+          target = cleanFloat(target);
+          const indices = [];
+          for (let i = 0; i < values.length; i++) {
+            if (Math.abs(values[i] - target) <= EPS) indices.push(i);
+          }
+          return { value: target, indices };
+        }
+
+        const wald = pickBest(rowStats.map(r => r.min), "max");
+        const laplace = pickBest(rowStats.map(r => r.mean), "max");
+        const hurwicz = pickBest(rowStats.map(r => r.hurwicz), "max");
+        const savage = pickBest(rowStats.map(r => r.maxRegret), "min");
+        const minimaxPayoff = pickBest(rowStats.map(r => r.max), "min");
+        const maximax = pickBest(rowStats.map(r => r.max), "max");
+
+        return {
+          rowStats,
+          colBest,
+          colBestIndices,
+          regretMatrix,
+          criteria: {
+            wald,
+            laplace,
+            hurwicz,
+            savage,
+            minimaxPayoff,
+            maximax
+          }
+        };
+      }
+
+      function computeHurwiczIntervals(rowStats, strategies) {
+        const m = rowStats.length;
+        if (m === 0) return [];
+        const lines = rowStats.map((r, idx) => ({
+          idx,
+          min: r.min,
+          max: r.max,
+          slope: cleanFloat(r.max - r.min)
+        }));
+
+        const cuts = [0, 1];
+        for (let i = 0; i < m; i++) {
+          for (let k = i + 1; k < m; k++) {
+            const denom = lines[i].slope - lines[k].slope;
+            if (Math.abs(denom) > EPS) {
+              const aCut = (lines[k].min - lines[i].min) / denom;
+              if (aCut > EPS && aCut < 1 - EPS) {
+                cuts.push(cleanFloat(aCut));
+              }
+            }
+          }
+        }
+
+        cuts.sort((a, b) => a - b);
+        const uniq = [cuts[0]];
+        for (let i = 1; i < cuts.length; i++) {
+          if (cuts[i] - uniq[uniq.length - 1] > 1e-6) {
+            uniq.push(cuts[i]);
+          }
+        }
+
+        const rawSegments = [];
+        for (let p = 0; p < uniq.length - 1; p++) {
+          const a0 = uniq[p];
+          const a1 = uniq[p + 1];
+          const mid = (a0 + a1) / 2;
+          let bestVal = -Infinity;
+          const vals = lines.map(l => cleanFloat(l.min + mid * l.slope));
+          vals.forEach(v => { if (v > bestVal) bestVal = v; });
+          const winners = [];
+          vals.forEach((v, idx) => {
+            if (Math.abs(v - bestVal) <= 1e-6) winners.push(idx);
+          });
+          rawSegments.push({ start: a0, end: a1, winners });
+        }
+
+        const merged = [];
+        for (const seg of rawSegments) {
+          const prev = merged[merged.length - 1];
+          if (prev && JSON.stringify(prev.winners) === JSON.stringify(seg.winners)) {
+            prev.end = seg.end;
+          } else {
+            merged.push({ ...seg });
+          }
+        }
+        return merged;
+      }
+
+      function computeModel(st) {
+        const fAchat = toNum(st.fAchat, 0);
+        const fVente = toNum(st.fVente, 0);
+        const salvageUnit = toNum(st.salvageValue, 0);
+        const alpha = clamp(toNum(st.alpha, 0.25), 0, 1);
+
+        const warnings = [];
+        const subsidyBracketIssues = validateBrackets(
+          st.subsidyBrackets,
+          lang === "fr" ? "Tranches de subvention" : "Subsidy Brackets"
+        );
+        const priceBracketIssues = validateBrackets(
+          st.priceBrackets,
+          lang === "fr" ? "Tranches de prix d'achat" : "Unit Price Brackets"
+        );
+        warnings.push(...subsidyBracketIssues, ...priceBracketIssues);
+
+        // 1. Strategy costs & bracket resolution
+        const strategyResults = st.strategies.map((strat, i) => {
+          const qty = Math.max(0, toNum(strat.quantity, 0));
+          const subRes = resolveBracket(qty, st.subsidyBrackets, st.fallbackSubsidyPct, "valuePct");
+          const priceRes = resolveBracket(qty, st.priceBrackets, st.fallbackUnitPrice, "value");
+
+          const unitPrice = priceRes.value;
+          const subsidyPct = subRes.value;
+          const subsidyRate = cleanFloat(subsidyPct / 100);
+          const grossPurchase = cleanFloat(qty * unitPrice);
+          const subsidyAmount = cleanFloat(grossPurchase * subsidyRate);
+          const netPurchase = cleanFloat(qty * unitPrice * cleanFloat(1 - subsidyRate));
+          const totalCost = cleanFloat(netPurchase + fAchat);
+
+          if (!subRes.matched) {
+            warnings.push(
+              lang === "fr"
+                ? `${strat.name} (${strat.code}, Q = ${formatInt(qty)}) est hors tranches de subvention → taux de repli ${subsidyPct}% utilisé.`
+                : `${strat.name} (${strat.code}, Q = ${formatInt(qty)}) falls outside subsidy brackets → fallback ${subsidyPct}% applied.`
+            );
+          }
+          if (!priceRes.matched) {
+            warnings.push(
+              lang === "fr"
+                ? `${strat.name} (${strat.code}, Q = ${formatInt(qty)}) est hors tranches de prix d'achat → prix de repli ${formatMoney(unitPrice)} utilisé.`
+                : `${strat.name} (${strat.code}, Q = ${formatInt(qty)}) falls outside unit price brackets → fallback ${formatMoney(unitPrice)} applied.`
+            );
+          }
+
+          return {
+            index: i,
+            id: strat.id,
+            name: strat.name || `Strategy ${i + 1}`,
+            code: strat.code || `S${i + 1}`,
+            quantity: qty,
+            unitPrice,
+            subsidyPct,
+            subsidyRate,
+            subsidyMatched: subRes.matched,
+            priceMatched: priceRes.matched,
+            subsidyBracket: subRes.bracket,
+            priceBracket: priceRes.bracket,
+            grossPurchase,
+            subsidyAmount,
+            netPurchase,
+            fAchat,
+            totalCost
+          };
+        });
+
+        // 2. Payoff Matrices (Pre-Tax & Post-Tax)
+        const preTaxMatrix = [];
+        const postTaxMatrix = [];
+        const cellDetails = [];
+
+        for (let i = 0; i < strategyResults.length; i++) {
+          const sr = strategyResults[i];
+          const gRow = [];
+          const nRow = [];
+          const dRow = [];
+
+          for (let j = 0; j < st.scenarios.length; j++) {
+            const sc = st.scenarios[j];
+            const demand = Math.max(0, toNum(sc.demand, 0));
+            const sellingPrice = Math.max(0, toNum(sc.sellingPrice, 0));
+            const threshold = toNum(sc.taxThreshold, 0);
+            const taxRatePct = clamp(toNum(sc.taxRatePct, 0), 0, 100);
+            const taxRate = cleanFloat(taxRatePct / 100);
+
+            const unitsSold = Math.min(sr.quantity, demand);
+            const unsoldUnits = Math.max(0, sr.quantity - demand);
+            const grossSales = cleanFloat(unitsSold * sellingPrice);
+            const salvageProceeds = cleanFloat(unsoldUnits * salvageUnit);
+            const revenue = cleanFloat(grossSales + salvageProceeds - fVente);
+            const grossPayoff = cleanFloat(revenue - sr.totalCost);
+
+            const taxTriggered = grossPayoff > threshold + EPS;
+            const taxAmount = taxTriggered ? cleanFloat(grossPayoff * taxRate) : 0;
+            const netPayoff = taxTriggered
+              ? cleanFloat(grossPayoff * cleanFloat((100 - taxRatePct) / 100))
+              : grossPayoff;
+
+            gRow.push(grossPayoff);
+            nRow.push(netPayoff);
+            dRow.push({
+              i,
+              j,
+              strategy: sr,
+              scenario: {
+                index: j,
+                id: sc.id,
+                name: sc.name || `Scenario ${j + 1}`,
+                demand,
+                sellingPrice,
+                threshold,
+                taxRatePct,
+                taxRate
+              },
+              unitsSold,
+              unsoldUnits,
+              grossSales,
+              salvageUnit,
+              salvageProceeds,
+              fVente,
+              revenue,
+              grossPayoff,
+              taxTriggered,
+              taxAmount,
+              netPayoff
+            });
+          }
+
+          preTaxMatrix.push(gRow);
+          postTaxMatrix.push(nRow);
+          cellDetails.push(dRow);
+        }
+
+        const preTaxAnalysis = computeCriteriaForMatrix(preTaxMatrix, strategyResults, st.scenarios, alpha);
+        const postTaxAnalysis = computeCriteriaForMatrix(postTaxMatrix, strategyResults, st.scenarios, alpha);
+
+        const preTaxIntervals = preTaxAnalysis
+          ? computeHurwiczIntervals(preTaxAnalysis.rowStats, strategyResults)
+          : [];
+        const postTaxIntervals = postTaxAnalysis
+          ? computeHurwiczIntervals(postTaxAnalysis.rowStats, strategyResults)
+          : [];
+
+        return {
+          alpha,
+          warnings,
+          subsidyBracketIssues,
+          priceBracketIssues,
+          strategyResults,
+          preTaxMatrix,
+          postTaxMatrix,
+          cellDetails,
+          preTaxAnalysis,
+          postTaxAnalysis,
+          preTaxIntervals,
+          postTaxIntervals
+        };
+      }
+
+      /* ================================================================
+       * 5. Rendering Functions
+       * ================================================================ */
+      function formatWinnerNames(indices, strategyResults) {
+        if (!indices || !indices.length) return "—";
+        const names = indices.map(idx => strategyResults[idx]?.name || `#${idx + 1}`);
+        if (names.length === 1) return names[0];
+        return `${I18N[lang].tieLabel}: ${names.join(" & ")}`;
+      }
+
+      function sameWinners(a, b) {
+        if (!a || !b || a.length !== b.length) return false;
+        return a.every((v, idx) => v === b[idx]);
+      }
+
+      function renderComparisonCard(comp) {
+        const container = document.getElementById("comparison-grid");
+        const alphaBadge = document.getElementById("alpha-summary-badge");
+        alphaBadge.textContent = `α = ${cleanFloat(comp.alpha).toFixed(2)} (${cleanFloat(comp.alpha * 100)}%)`;
+
+        if (!comp.preTaxAnalysis || !comp.postTaxAnalysis) {
+          container.innerHTML = `<p style="color:var(--text-muted)">Add at least 1 strategy and 1 scenario.</p>`;
+          return;
+        }
+
+        const pre = comp.preTaxAnalysis.criteria;
+        const post = comp.postTaxAnalysis.criteria;
+        const strats = comp.strategyResults;
+        const t = I18N[lang];
+
+        const rows = [
+          {
+            key: "wald",
+            name: "Wald (Maximin)",
+            formula: "max_i (min_j X_ij)",
+            pre: pre.wald,
+            post: post.wald
+          },
+          {
+            key: "laplace",
+            name: "Laplace (Equiprobability)",
+            formula: "max_i ( (1/n) Σ_j X_ij )",
+            pre: pre.laplace,
+            post: post.laplace
+          },
+          {
+            key: "hurwicz",
+            name: `Hurwicz (α = ${cleanFloat(comp.alpha).toFixed(2)})`,
+            formula: "max_i ( α·max_j X_ij + (1−α)·min_j X_ij )",
+            pre: pre.hurwicz,
+            post: post.hurwicz
+          },
+          {
+            key: "savage",
+            name: "Savage (Minimax Regret)",
+            formula: "min_i (max_j R_ij)",
+            pre: pre.savage,
+            post: post.savage
+          },
+          {
+            key: "minimaxPayoff",
+            name: "Minimax (on Payoffs)",
+            formula: "min_i (max_j X_ij)",
+            pre: pre.minimaxPayoff,
+            post: post.minimaxPayoff
+          },
+          {
+            key: "maximax",
+            name: "Maximax",
+            formula: "max_i (max_j X_ij)",
+            pre: pre.maximax,
+            post: post.maximax
+          }
+        ];
+
+        container.innerHTML = rows.map(r => {
+          const shifted = !sameWinners(r.pre.indices, r.post.indices);
+          const preName = escapeHtml(formatWinnerNames(r.pre.indices, strats));
+          const postName = escapeHtml(formatWinnerNames(r.post.indices, strats));
+          const shiftBadge = shifted
+            ? `<span class="badge badge-amber">${t.shiftedDecision}</span>`
+            : `<span class="badge badge-neutral">${t.sameDecision}</span>`;
+
+          return `
+            <article class="crit-card ${shifted ? "shifted" : ""}">
+              <div class="crit-card-head">
+                <div>
+                  <h3 class="crit-name">${escapeHtml(r.name)}</h3>
+                  <div class="crit-formula">${escapeHtml(r.formula)}</div>
+                </div>
+                ${shiftBadge}
+              </div>
+              <div class="crit-vs">
+                <div class="crit-side">
+                  <span class="crit-side-label">${escapeHtml(t.preTaxLabel)}</span>
+                  <span class="crit-winner">${preName}</span>
+                  <span class="crit-val num">${escapeHtml(formatMoney(r.pre.value))}</span>
+                </div>
+                <div class="crit-side">
+                  <span class="crit-side-label">${escapeHtml(t.postTaxLabel)}</span>
+                  <span class="crit-winner">${postName}</span>
+                  <span class="crit-val num">${escapeHtml(formatMoney(r.post.value))}</span>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function renderWarningsAndStrategyReadouts(comp) {
+        const banner = document.getElementById("warning-banner");
+        const list = document.getElementById("warning-list");
+        const title = document.getElementById("warning-banner-title");
+
+        if (!comp.warnings.length) {
+          banner.classList.add("hidden");
+          list.innerHTML = "";
+        } else {
+          banner.classList.remove("hidden");
+          title.textContent = lang === "fr"
+            ? `Avertissement tranches / paramètres (${comp.warnings.length})`
+            : `Bracket & Input Notice (${comp.warnings.length})`;
+          list.innerHTML = comp.warnings.map(w => `<li>${escapeHtml(w)}</li>`).join("");
+        }
+
+        // Update inline strategy row computed cells without touching focused inputs
+        comp.strategyResults.forEach((sr, idx) => {
+          const rowEl = document.querySelector(`tr[data-strategy-idx="${idx}"]`);
+          if (!rowEl) return;
+          const pCell = rowEl.querySelector(".strat-out-price");
+          const sCell = rowEl.querySelector(".strat-out-sub");
+          const cCell = rowEl.querySelector(".strat-out-cost");
+          const stCell = rowEl.querySelector(".strat-out-status");
+          const qtyInput = rowEl.querySelector(".strat-in-qty");
+          const outOfBrackets = !sr.subsidyMatched || !sr.priceMatched;
+
+          if (pCell) pCell.textContent = formatMoney(sr.unitPrice);
+          if (sCell) sCell.textContent = `${cleanFloat(sr.subsidyPct)}%`;
+          if (cCell) cCell.textContent = formatMoney(sr.totalCost);
+          if (qtyInput) qtyInput.classList.toggle("input-warn", outOfBrackets);
+          if (stCell) {
+            stCell.innerHTML = outOfBrackets
+              ? `<span class="badge badge-warn">⚠ ${escapeHtml(I18N[lang].warnOutside)}</span>`
+              : `<span class="badge badge-sage">${escapeHtml(I18N[lang].okStatus)}</span>`;
+          }
+        });
+
+        const subStatus = document.getElementById("subsidy-bracket-status");
+        const priStatus = document.getElementById("price-bracket-status");
+        if (subStatus) {
+          subStatus.innerHTML = comp.subsidyBracketIssues.length
+            ? `<span class="badge badge-warn">⚠ ${comp.subsidyBracketIssues.length} issue(s)</span>`
+            : `<span class="badge badge-sage">✓ ${escapeHtml(I18N[lang].validBrackets)}</span>`;
+        }
+        if (priStatus) {
+          priStatus.innerHTML = comp.priceBracketIssues.length
+            ? `<span class="badge badge-warn">⚠ ${comp.priceBracketIssues.length} issue(s)</span>`
+            : `<span class="badge badge-sage">✓ ${escapeHtml(I18N[lang].validBrackets)}</span>`;
+        }
+      }
+
+      function renderPayoffMatrixTable(tableId, matrix, analysis, comp, isPostTax) {
+        const table = document.getElementById(tableId);
+        if (!analysis) {
+          table.innerHTML = `<tbody><tr><td style="padding:20px;color:var(--text-muted)">No data.</td></tr></tbody>`;
+          return;
+        }
+        const t = I18N[lang];
+        const strats = comp.strategyResults;
+        const scenarios = state.scenarios;
+        const c = analysis.criteria;
+
+        const isWin = (critObj, idx) => critObj.indices.includes(idx);
+
+        let thead = `<thead><tr>
+          <th>${escapeHtml(t.colStrategy)} / Cost(Q_i)</th>`;
+        scenarios.forEach((sc, j) => {
+          thead += `<th class="right">
+            ${escapeHtml(sc.name || `S${j + 1}`)}
+            <span class="scenario-th-meta num">D=${formatInt(toNum(sc.demand, 0))} · P=${formatMoney(toNum(sc.sellingPrice, 0))}${isPostTax ? ` · S=${formatMoney(toNum(sc.taxThreshold, 0))} (${toNum(sc.taxRatePct, 0)}%)` : ""}</span>
+          </th>`;
+        });
+        thead += `
+          <th class="right">Wald<span class="scenario-th-meta">min_j</span></th>
+          <th class="right">Laplace<span class="scenario-th-meta">mean</span></th>
+          <th class="right">Hurwicz<span class="scenario-th-meta num">α=${cleanFloat(comp.alpha).toFixed(2)}</span></th>
+          <th class="right">Max / Minimax / Maximax<span class="scenario-th-meta">max_j</span></th>
+        </tr></thead>`;
+
+        let tbody = `<tbody>`;
+        strats.forEach((sr, i) => {
+          const rs = analysis.rowStats[i];
+          const wWin = isWin(c.wald, i);
+          const lWin = isWin(c.laplace, i);
+          const hWin = isWin(c.hurwicz, i);
+          const mxWin = isWin(c.maximax, i);
+          const mnWin = isWin(c.minimaxPayoff, i);
+
+          tbody += `<tr>
+            <td class="strategy-cell">
+              <div class="strategy-name">
+                <span>${escapeHtml(sr.name)}</span>
+                <span class="badge badge-neutral">${escapeHtml(sr.code)}</span>
+                ${(!sr.subsidyMatched || !sr.priceMatched) ? `<span class="badge badge-warn">⚠</span>` : ""}
+              </div>
+              <div class="strategy-meta num">Q = ${formatInt(sr.quantity)} · Cost = ${formatMoney(sr.totalCost)}</div>
+            </td>`;
+
+          scenarios.forEach((_, j) => {
+            const val = matrix[i][j];
+            const detail = comp.cellDetails[i][j];
+            const signClass = val > EPS ? "pos" : (val < -EPS ? "neg" : "");
+            const isColBest = analysis.colBestIndices[j].includes(i);
+
+            let subBadge = "";
+            if (isPostTax) {
+              if (detail.taxTriggered) {
+                subBadge = `<span class="cell-sub"><span class="cell-tax-tag taxed">-${cleanFloat(detail.scenario.taxRatePct)}% ${escapeHtml(t.taxedTag)}</span></span>`;
+              } else if (detail.grossPayoff > EPS) {
+                subBadge = `<span class="cell-sub"><span class="cell-tax-tag exempt">${escapeHtml(t.exemptTag)}</span></span>`;
+              } else {
+                subBadge = `<span class="cell-sub"><span class="cell-tax-tag exempt">${escapeHtml(t.lossTag)}</span></span>`;
+              }
+            } else if (isColBest) {
+              subBadge = `<span class="cell-sub"><span class="badge badge-sage" style="font-size:9.5px;padding:0 5px;">★ Best</span></span>`;
+            }
+
+            tbody += `<td class="matrix-cell ${signClass}" data-cell-i="${i}" data-cell-j="${j}" title="${escapeHtml(t.clickCellHint)}">
+              <span class="cell-main">${escapeHtml(formatMoney(val))}</span>
+              ${subBadge}
+            </td>`;
+          });
+
+          const maxBadges = [];
+          if (mxWin) maxBadges.push(`<span class="badge badge-amber">Maximax</span>`);
+          if (mnWin) maxBadges.push(`<span class="badge badge-plum">Minimax</span>`);
+
+          tbody += `
+            <td class="crit-col ${wWin ? "winner-cell" : ""}">
+              <span class="num" style="font-weight:700">${escapeHtml(formatMoney(rs.min))}</span>
+              ${wWin ? `<div class="crit-badges-wrap"><span class="badge badge-sage">Wald</span></div>` : ""}
+            </td>
+            <td class="crit-col ${lWin ? "winner-cell-teal" : ""}">
+              <span class="num" style="font-weight:700">${escapeHtml(formatMoney(rs.mean))}</span>
+              ${lWin ? `<div class="crit-badges-wrap"><span class="badge badge-teal">Laplace</span></div>` : ""}
+            </td>
+            <td class="crit-col ${hWin ? "winner-cell-indigo" : ""}">
+              <span class="num" style="font-weight:700">${escapeHtml(formatMoney(rs.hurwicz))}</span>
+              ${hWin ? `<div class="crit-badges-wrap"><span class="badge badge-indigo">Hurwicz</span></div>` : ""}
+            </td>
+            <td class="crit-col ${mxWin ? "winner-cell-amber" : (mnWin ? "winner-cell-plum" : "")}">
+              <span class="num" style="font-weight:700">${escapeHtml(formatMoney(rs.max))}</span>
+              ${maxBadges.length ? `<div class="crit-badges-wrap">${maxBadges.join("")}</div>` : ""}
+            </td>
+          </tr>`;
+        });
+        tbody += `</tbody>`;
+
+        let tfoot = `<tfoot><tr class="matrix-footer-row">
+          <td>${escapeHtml(t.colBestRow)}</td>`;
+        scenarios.forEach((_, j) => {
+          tfoot += `<td class="right num">${escapeHtml(formatMoney(analysis.colBest[j]))}</td>`;
+        });
+        tfoot += `
+          <td class="right num">${escapeHtml(formatMoney(c.wald.value))}</td>
+          <td class="right num">${escapeHtml(formatMoney(c.laplace.value))}</td>
+          <td class="right num">${escapeHtml(formatMoney(c.hurwicz.value))}</td>
+          <td class="right num">↑ ${escapeHtml(formatMoney(c.maximax.value))} / ↓ ${escapeHtml(formatMoney(c.minimaxPayoff.value))}</td>
+        </tr></tfoot>`;
+
+        table.innerHTML = thead + tbody + tfoot;
+      }
+
+      function renderRegretMatrixTable(tableId, analysis, comp) {
+        const table = document.getElementById(tableId);
+        if (!analysis) {
+          table.innerHTML = `<tbody><tr><td style="padding:20px;color:var(--text-muted)">No data.</td></tr></tbody>`;
+          return;
+        }
+        const t = I18N[lang];
+        const strats = comp.strategyResults;
+        const scenarios = state.scenarios;
+        const savage = analysis.criteria.savage;
+
+        let thead = `<thead><tr>
+          <th>${escapeHtml(t.colStrategy)}</th>`;
+        scenarios.forEach((sc, j) => {
+          thead += `<th class="right">
+            ${escapeHtml(sc.name || `S${j + 1}`)}
+            <span class="scenario-th-meta num">max_k = ${escapeHtml(formatMoney(analysis.colBest[j]))}</span>
+          </th>`;
+        });
+        thead += `<th class="right">${escapeHtml(t.maxRegretCol)}</th></tr></thead>`;
+
+        let tbody = `<tbody>`;
+        strats.forEach((sr, i) => {
+          const isSav = savage.indices.includes(i);
+          const rs = analysis.rowStats[i];
+          tbody += `<tr>
+            <td class="strategy-cell">
+              <div class="strategy-name">
+                <span>${escapeHtml(sr.name)}</span>
+                <span class="badge badge-neutral">${escapeHtml(sr.code)}</span>
+              </div>
+              <div class="strategy-meta num">Q = ${formatInt(sr.quantity)}</div>
+            </td>`;
+
+          scenarios.forEach((_, j) => {
+            const reg = analysis.regretMatrix[i][j];
+            const isZero = Math.abs(reg) <= EPS;
+            tbody += `<td class="matrix-cell ${isZero ? "pos" : ""}" data-cell-i="${i}" data-cell-j="${j}" title="${escapeHtml(t.clickCellHint)}">
+              <span class="cell-main">${escapeHtml(formatMoney(reg))}</span>
+              ${isZero ? `<span class="cell-sub"><span class="badge badge-sage" style="font-size:9.5px;padding:0 5px;">0 Regret</span></span>` : ""}
+            </td>`;
+          });
+
+          tbody += `<td class="crit-col ${isSav ? "winner-cell-plum" : ""}">
+            <span class="num" style="font-weight:700">${escapeHtml(formatMoney(rs.maxRegret))}</span>
+            ${isSav ? `<div class="crit-badges-wrap"><span class="badge badge-plum">Savage</span></div>` : ""}
+          </td></tr>`;
+        });
+        tbody += `</tbody>`;
+
+        table.innerHTML = thead + tbody;
+      }
+
+      function renderHurwiczSensitivity(comp) {
+        const svg = document.getElementById("hurwicz-svg");
+        const strip = document.getElementById("hurwicz-intervals");
+        const analysis = sensBasis === "post" ? comp.postTaxAnalysis : comp.preTaxAnalysis;
+        const intervals = sensBasis === "post" ? comp.postTaxIntervals : comp.preTaxIntervals;
+
+        if (!analysis || !comp.strategyResults.length) {
+          svg.innerHTML = "";
+          strip.innerHTML = "";
+          return;
+        }
+
+        const strats = comp.strategyResults;
+        const rowStats = analysis.rowStats;
+
+        let minY = Infinity;
+        let maxY = -Infinity;
+        rowStats.forEach(r => {
+          if (r.min < minY) minY = r.min;
+          if (r.max < minY) minY = r.min;
+          if (r.min > maxY) maxY = r.min;
+          if (r.max > maxY) maxY = r.max;
+        });
+
+        if (Math.abs(maxY - minY) < EPS) {
+          minY -= 1000;
+          maxY += 1000;
+        } else {
+          const pad = (maxY - minY) * 0.1;
+          minY -= pad;
+          maxY += pad;
+        }
+
+        const W = 860, H = 300;
+        const padL = 82, padR = 148, padT = 22, padB = 40;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const xOf = a => padL + a * plotW;
+        const yOf = v => padT + (1 - (v - minY) / (maxY - minY)) * plotH;
+
+        let svgParts = [];
+
+        // Gridlines Y (5 ticks)
+        for (let k = 0; k <= 4; k++) {
+          const frac = k / 4;
+          const v = minY + frac * (maxY - minY);
+          const y = yOf(v);
+          svgParts.push(`<line x1="${padL}" y1="${y}" x2="${padL + plotW}" y2="${y}" stroke="var(--border)" stroke-dasharray="3 3" />`);
+          svgParts.push(`<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-size="11" class="num">${escapeHtml(formatNumber(v, "2"))}</text>`);
+        }
+
+        // Zero line if inside range
+        if (minY < 0 && maxY > 0) {
+          const y0 = yOf(0);
+          svgParts.push(`<line x1="${padL}" y1="${y0}" x2="${padL + plotW}" y2="${y0}" stroke="var(--border-strong)" stroke-width="1.2" />`);
+        }
+
+        // Gridlines X (alpha ticks 0, 0.25, 0.5, 0.75, 1)
+        [0, 0.25, 0.5, 0.75, 1].forEach(a => {
+          const x = xOf(a);
+          svgParts.push(`<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + plotH}" stroke="var(--border)" stroke-dasharray="3 3" />`);
+          svgParts.push(`<text x="${x}" y="${padT + plotH + 18}" text-anchor="middle" fill="var(--text-muted)" font-size="11" class="num">α = ${a.toFixed(2)}</text>`);
+        });
+
+        // Axes frame
+        svgParts.push(`<rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none" stroke="var(--border-strong)" />`);
+
+        // Crossover vertical markers
+        intervals.forEach((seg, idx) => {
+          if (idx > 0) {
+            const xCut = xOf(seg.start);
+            svgParts.push(`<line x1="${xCut}" y1="${padT}" x2="${xCut}" y2="${padT + plotH}" stroke="var(--accent-amber)" stroke-width="1.2" stroke-dasharray="2 3" opacity="0.7" />`);
+          }
+        });
+
+        // Strategy lines
+        strats.forEach((sr, i) => {
+          const r = rowStats[i];
+          const color = STRATEGY_PALETTE[i % STRATEGY_PALETTE.length];
+          const x1 = xOf(0), y1 = yOf(r.min);
+          const x2 = xOf(1), y2 = yOf(r.max);
+          const isCurWinner = analysis.criteria.hurwicz.indices.includes(i);
+          svgParts.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${isCurWinner ? 3 : 2}" opacity="${isCurWinner ? 1 : 0.75}" />`);
+
+          // Current alpha dot
+          const xA = xOf(comp.alpha);
+          const yA = yOf(r.hurwicz);
+          svgParts.push(`<circle cx="${xA}" cy="${yA}" r="${isCurWinner ? 5.5 : 4}" fill="${color}" stroke="var(--bg-surface)" stroke-width="1.5" />`);
+
+          // Legend on right
+          const ly = padT + 14 + i * 24;
+          svgParts.push(`<circle cx="${padL + plotW + 16}" cy="${ly}" r="5" fill="${color}" />`);
+          svgParts.push(`<text x="${padL + plotW + 27}" y="${ly + 4}" fill="var(--text-primary)" font-size="11.5" font-weight="${isCurWinner ? "700" : "500"}">${escapeHtml(sr.name)} (${escapeHtml(sr.code)})</text>`);
+        });
+
+        // Current alpha vertical indicator
+        const xCur = xOf(comp.alpha);
+        svgParts.push(`<line x1="${xCur}" y1="${padT}" x2="${xCur}" y2="${padT + plotH}" stroke="var(--text-primary)" stroke-width="1.5" stroke-dasharray="5 3" />`);
+        svgParts.push(`<rect x="${xCur - 26}" y="${padT - 18}" width="52" height="16" rx="4" fill="var(--sage)" />`);
+        svgParts.push(`<text x="${xCur}" y="${padT - 6}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" class="num">α=${comp.alpha.toFixed(2)}</text>`);
+
+        // Transparent interactive overlay
+        svgParts.push(`<rect id="hurwicz-click-zone" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair" />`);
+
+        svg.innerHTML = svgParts.join("");
+
+        const clickZone = document.getElementById("hurwicz-click-zone");
+        if (clickZone) {
+          clickZone.addEventListener("click", (evt) => {
+            const rect = svg.getBoundingClientRect();
+            const svgX = ((evt.clientX - rect.left) / rect.width) * W;
+            const newAlpha = clamp(Math.round(((svgX - padL) / plotW) * 100) / 100, 0, 1);
+            state.alpha = newAlpha;
+            syncAlphaInputs();
+            recomputeAndRenderResults();
+          });
+        }
+
+        // Dominance interval pills
+        strip.innerHTML = intervals.map(seg => {
+          const winnerNames = seg.winners.map(idx => strats[idx].name).join(" & ");
+          const col = STRATEGY_PALETTE[seg.winners[0] % STRATEGY_PALETTE.length];
+          return `<div class="interval-pill num">
+            <span class="color-dot" style="background:${col}"></span>
+            <span><strong>${seg.start.toFixed(3)} ≤ α ≤ ${seg.end.toFixed(3)}</strong> → ${escapeHtml(winnerNames)}</span>
+          </div>`;
+        }).join("");
+      }
+
+      /* ================================================================
+       * 6. Input Table Builders (Rebuild only on structural/reset/import)
+       * ================================================================ */
+      function syncScalarInputs() {
+        document.getElementById("inp-f-achat").value = state.fAchat;
+        document.getElementById("inp-f-vente").value = state.fVente;
+        document.getElementById("inp-salvage").value = state.salvageValue;
+        document.getElementById("inp-currency").value = state.currency;
+        document.getElementById("inp-fallback-subsidy").value = state.fallbackSubsidyPct;
+        document.getElementById("inp-fallback-price").value = state.fallbackUnitPrice;
+        syncAlphaInputs();
+      }
+
+      function syncAlphaInputs() {
+        const a = clamp(toNum(state.alpha, 0.25), 0, 1);
+        document.getElementById("inp-alpha-range").value = a;
+        document.getElementById("inp-alpha-num").value = a;
+        document.getElementById("alpha-pct-display").textContent = `α = ${a.toFixed(2)} (${cleanFloat(a * 100)}%)`;
+      }
+
+      function rebuildStrategiesEditor() {
+        const tbody = document.getElementById("strategies-tbody");
+        tbody.innerHTML = state.strategies.map((s, idx) => `
+          <tr data-strategy-idx="${idx}">
+            <td><input type="text" class="input-sm strat-in-name" data-idx="${idx}" value="${escapeHtml(s.name)}" /></td>
+            <td><input type="text" class="input-sm strat-in-code" data-idx="${idx}" value="${escapeHtml(s.code)}" style="width:74px" /></td>
+            <td><input type="number" step="any" min="0" class="input-sm num strat-in-qty" data-idx="${idx}" value="${s.quantity}" style="text-align:right;width:105px" /></td>
+            <td class="right num strat-out-price">—</td>
+            <td class="right num strat-out-sub">—</td>
+            <td class="right num strat-out-cost" style="font-weight:700">—</td>
+            <td class="center strat-out-status">—</td>
+            <td class="center">
+              <button type="button" class="btn-danger-ghost btn-del-strategy" data-idx="${idx}" ${state.strategies.length <= 1 ? "disabled" : ""} title="Remove Strategy">×</button>
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      function rebuildScenariosEditor() {
+        const thead = document.getElementById("scenarios-thead");
+        const tbody = document.getElementById("scenarios-tbody");
+        const t = I18N[lang];
+
+        let headHtml = `<tr><th style="min-width:210px">${escapeHtml(t.rowScenarioName)}</th>`;
+        state.scenarios.forEach((sc, j) => {
+          headHtml += `<th style="min-width:130px">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="text" class="input-sm scen-in-name" data-idx="${j}" value="${escapeHtml(sc.name)}" style="font-weight:700;" />
+              <button type="button" class="btn-danger-ghost btn-del-scenario" data-idx="${j}" ${state.scenarios.length <= 1 ? "disabled" : ""} title="Remove Scenario">×</button>
+            </div>
+          </th>`;
+        });
+        headHtml += `</tr>`;
+        thead.innerHTML = headHtml;
+
+        const fieldRows = [
+          { key: "demand", label: t.rowDemand, step: "any", min: 0 },
+          { key: "sellingPrice", label: t.rowSellingPrice, step: "any", min: 0 },
+          { key: "taxThreshold", label: t.rowThreshold, step: "any", min: "" },
+          { key: "taxRatePct", label: t.rowTaxRate, step: "any", min: 0, max: 100 }
+        ];
+
+        tbody.innerHTML = fieldRows.map(fr => {
+          let rowHtml = `<tr><td style="font-weight:600;color:var(--text-secondary);">${escapeHtml(fr.label)}</td>`;
+          state.scenarios.forEach((sc, j) => {
+            rowHtml += `<td>
+              <input type="number" class="input-sm num scen-in-field" data-idx="${j}" data-field="${fr.key}"
+                step="${fr.step}" ${fr.min !== "" ? `min="${fr.min}"` : ""} ${fr.max !== undefined ? `max="${fr.max}"` : ""}
+                value="${sc[fr.key]}" style="text-align:right;" />
+            </td>`;
+          });
+          rowHtml += `</tr>`;
+          return rowHtml;
+        }).join("");
+      }
+
+      function rebuildBracketsEditor(tbodyId, brackets, kind) {
+        const tbody = document.getElementById(tbodyId);
+        const valKey = kind === "subsidy" ? "valuePct" : "value";
+        tbody.innerHTML = brackets.map((b, idx) => `
+          <tr>
+            <td><input type="number" step="any" min="0" class="input-sm num br-in-min" data-kind="${kind}" data-idx="${idx}" value="${b.min}" style="text-align:right" /></td>
+            <td><input type="number" step="any" min="0" class="input-sm num br-in-max" data-kind="${kind}" data-idx="${idx}" value="${b.unbounded ? "" : (b.max ?? "")}" ${b.unbounded ? "disabled placeholder='∞'" : ""} style="text-align:right" /></td>
+            <td class="center"><input type="checkbox" class="br-in-unbounded" data-kind="${kind}" data-idx="${idx}" ${b.unbounded ? "checked" : ""} aria-label="And above" /></td>
+            <td><input type="number" step="any" min="0" ${kind === "subsidy" ? 'max="100"' : ""} class="input-sm num br-in-val" data-kind="${kind}" data-idx="${idx}" value="${b[valKey]}" style="text-align:right" /></td>
+            <td class="center">
+              <button type="button" class="btn-danger-ghost btn-del-bracket" data-kind="${kind}" data-idx="${idx}" ${brackets.length <= 1 ? "disabled" : ""} title="Remove Bracket">×</button>
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      function rebuildAllInputEditors() {
+        syncScalarInputs();
+        rebuildStrategiesEditor();
+        rebuildScenariosEditor();
+        rebuildBracketsEditor("subsidy-brackets-tbody", state.subsidyBrackets, "subsidy");
+        rebuildBracketsEditor("price-brackets-tbody", state.priceBrackets, "price");
+      }
+
+      /* ================================================================
+       * 7. Main Orchestration & Modal Breakdown
+       * ================================================================ */
+      function recomputeAndRenderResults() {
+        lastComputed = computeModel(state);
+
+        document.getElementById("header-dim-badge").textContent =
+          `${state.strategies.length} × ${state.scenarios.length}`;
+
+        renderWarningsAndStrategyReadouts(lastComputed);
+        renderComparisonCard(lastComputed);
+        renderPayoffMatrixTable("pretax-payoff-table", lastComputed.preTaxMatrix, lastComputed.preTaxAnalysis, lastComputed, false);
+        renderRegretMatrixTable("pretax-regret-table", lastComputed.preTaxAnalysis, lastComputed);
+        renderPayoffMatrixTable("posttax-payoff-table", lastComputed.postTaxMatrix, lastComputed.postTaxAnalysis, lastComputed, true);
+        renderRegretMatrixTable("posttax-regret-table", lastComputed.postTaxAnalysis, lastComputed);
+        renderHurwiczSensitivity(lastComputed);
+
+        if (activeModalCell && !document.getElementById("cell-modal-backdrop").classList.contains("hidden")) {
+          renderModalBreakdown(activeModalCell.i, activeModalCell.j);
+        }
+      }
+
+      function renderModalBreakdown(i, j) {
+        if (!lastComputed || !lastComputed.cellDetails[i] || !lastComputed.cellDetails[i][j]) {
+          closeModal();
+          return;
+        }
+        activeModalCell = { i, j };
+        const d = lastComputed.cellDetails[i][j];
+        const sr = d.strategy;
+        const sc = d.scenario;
+        const preBest = lastComputed.preTaxAnalysis.colBest[j];
+        const preRegret = lastComputed.preTaxAnalysis.regretMatrix[i][j];
+        const postBest = lastComputed.postTaxAnalysis.colBest[j];
+        const postRegret = lastComputed.postTaxAnalysis.regretMatrix[i][j];
+
+        const preBestStrats = lastComputed.preTaxAnalysis.colBestIndices[j]
+          .map(idx => lastComputed.strategyResults[idx].name).join(" & ");
+        const postBestStrats = lastComputed.postTaxAnalysis.colBestIndices[j]
+          .map(idx => lastComputed.strategyResults[idx].name).join(" & ");
+
+        const pBracketLabel = sr.priceMatched
+          ? `[${formatInt(sr.priceBracket.min)}, ${sr.priceBracket.unbounded ? "∞" : formatInt(sr.priceBracket.max)}]`
+          : (lang === "fr" ? "Hors tranche (repli)" : "Outside brackets (fallback)");
+        const sBracketLabel = sr.subsidyMatched
+          ? `[${formatInt(sr.subsidyBracket.min)}, ${sr.subsidyBracket.unbounded ? "∞" : formatInt(sr.subsidyBracket.max)}]`
+          : (lang === "fr" ? "Hors tranche (repli)" : "Outside brackets (fallback)");
+
+        document.getElementById("modal-title").textContent =
+          `${I18N[lang].modalTitle}: ${sr.name} × ${sc.name}`;
+        document.getElementById("modal-subtitle").textContent =
+          `Q = ${formatInt(sr.quantity)} (${sr.code}) | D = ${formatInt(sc.demand)} | P_vente = ${formatMoney(sc.sellingPrice)}`;
+
+        const isFr = lang === "fr";
+        document.getElementById("modal-body").innerHTML = `
+          <div class="step-box">
+            <h4>
+              <span>1. ${isFr ? "Coût total d'acquisition" : "Total Purchase Cost"} (Cost(Q_i))</span>
+              <span class="badge ${(!sr.priceMatched || !sr.subsidyMatched) ? "badge-warn" : "badge-sage"}">${escapeHtml(formatMoney(sr.totalCost))}</span>
+            </h4>
+            <div class="kv-list">
+              <div class="kv-row"><span>${isFr ? "Prix d'achat unitaire P_achat" : "Unit Purchase Price P_achat"} (${escapeHtml(pBracketLabel)})</span><span class="num">${escapeHtml(formatMoney(sr.unitPrice))}</span></div>
+              <div class="kv-row"><span>${isFr ? "Taux de subvention s" : "Subsidy Rate s"} (${escapeHtml(sBracketLabel)})</span><span class="num">${cleanFloat(sr.subsidyPct)}%</span></div>
+              <div class="kv-row"><span>${isFr ? "Montant brut" : "Gross Purchase"} (Q_i × P_achat)</span><span class="num">${escapeHtml(formatMoney(sr.grossPurchase))}</span></div>
+              <div class="kv-row"><span>${isFr ? "Subvention déduite" : "Subsidy Reduction"} (−${cleanFloat(sr.subsidyPct)}%)</span><span class="num">−${escapeHtml(formatMoney(sr.subsidyAmount))}</span></div>
+              <div class="kv-row"><span>${isFr ? "Frais fixes d'acquisition" : "Fixed Acquisition Fee"} (F_achat)</span><span class="num">+${escapeHtml(formatMoney(sr.fAchat))}</span></div>
+              <div class="kv-row total"><span>Cost(Q_i)</span><span class="num">${escapeHtml(formatMoney(sr.totalCost))}</span></div>
+            </div>
+            <div class="formula-line">Cost = ${formatInt(sr.quantity)} × ${formatNumber(sr.unitPrice)} × (1 − ${cleanFloat(sr.subsidyRate)}) + ${formatNumber(sr.fAchat)} = ${formatMoney(sr.totalCost)}</div>
+          </div>
+
+          <div class="step-box">
+            <h4>
+              <span>2. ${isFr ? "Revenu net des ventes" : "Sales Revenue"} (Revenue(Q_i, j))</span>
+              <span class="badge badge-teal">${escapeHtml(formatMoney(d.revenue))}</span>
+            </h4>
+            <div class="kv-list">
+              <div class="kv-row"><span>${isFr ? "Actions vendues" : "Units Sold"} min(Q_i, D_j) = min(${formatInt(sr.quantity)}, ${formatInt(sc.demand)})</span><span class="num">${formatInt(d.unitsSold)}</span></div>
+              <div class="kv-row"><span>${isFr ? "Actions invendues" : "Unsold Shares"} max(0, Q_i − D_j)</span><span class="num">${formatInt(d.unsoldUnits)}</span></div>
+              <div class="kv-row"><span>${isFr ? "Ventes brutes" : "Gross Sales"} (${formatInt(d.unitsSold)} × ${formatMoney(sc.sellingPrice)})</span><span class="num">${escapeHtml(formatMoney(d.grossSales))}</span></div>
+              <div class="kv-row"><span>${isFr ? "Valeur résiduelle invendus" : "Unsold Salvage Value"} (${formatInt(d.unsoldUnits)} × ${formatMoney(d.salvageUnit)})</span><span class="num">+${escapeHtml(formatMoney(d.salvageProceeds))}</span></div>
+              <div class="kv-row"><span>${isFr ? "Frais fixes de vente" : "Fixed Sale Fee"} (F_vente)</span><span class="num">−${escapeHtml(formatMoney(d.fVente))}</span></div>
+              <div class="kv-row total"><span>Revenue(Q_i, j)</span><span class="num">${escapeHtml(formatMoney(d.revenue))}</span></div>
+            </div>
+            <div class="formula-line">Revenue = ${formatInt(d.unitsSold)} × ${formatNumber(sc.sellingPrice)}${d.salvageProceeds !== 0 ? ` + ${formatNumber(d.salvageProceeds)}` : ""} − ${formatNumber(d.fVente)} = ${formatMoney(d.revenue)}</div>
+          </div>
+
+          <div class="step-box">
+            <h4>
+              <span>3. ${isFr ? "Gain brut (Avant impôts)" : "Gross Payoff (Pre-Tax)"} G_ij</span>
+              <span class="badge ${d.grossPayoff >= 0 ? "badge-sage" : "badge-warn"}">${escapeHtml(formatMoney(d.grossPayoff))}</span>
+            </h4>
+            <div class="kv-list">
+              <div class="kv-row"><span>Revenue − Cost(Q_i)</span><span class="num">${escapeHtml(formatMoney(d.revenue))} − ${escapeHtml(formatMoney(sr.totalCost))}</span></div>
+              <div class="kv-row total"><span>G_ij</span><span class="num">${escapeHtml(formatMoney(d.grossPayoff))}</span></div>
+            </div>
+          </div>
+
+          <div class="step-box">
+            <h4>
+              <span>4. ${isFr ? "Imposition & Gain net (Après impôts)" : "Tax Rule & Net Payoff (Post-Tax)"} G_net_ij</span>
+              <span class="badge ${d.taxTriggered ? "badge-amber" : "badge-neutral"}">${d.taxTriggered ? (isFr ? `Imposé (${cleanFloat(sc.taxRatePct)}%)` : `Taxed (${cleanFloat(sc.taxRatePct)}%)`) : (isFr ? "Exonéré" : "No Tax")}</span>
+            </h4>
+            <div class="kv-list">
+              <div class="kv-row"><span>${isFr ? "Seuil d'exemption S_j" : "Exemption Threshold S_j"}</span><span class="num">${escapeHtml(formatMoney(sc.threshold))}</span></div>
+              <div class="kv-row"><span>${isFr ? "Condition d'imposition (G_ij > S_j)" : "Condition (G_ij > S_j)"}</span><span class="num">${escapeHtml(formatMoney(d.grossPayoff))} ${d.taxTriggered ? ">" : "≤"} ${escapeHtml(formatMoney(sc.threshold))}</span></div>
+              <div class="kv-row"><span>${isFr ? "Impôt dû sur tout le gain" : "Tax Applied to Entire Gain"}</span><span class="num">−${escapeHtml(formatMoney(d.taxAmount))}</span></div>
+              <div class="kv-row total"><span>G_net_ij</span><span class="num">${escapeHtml(formatMoney(d.netPayoff))}</span></div>
+            </div>
+            <div class="formula-line">${d.taxTriggered
+              ? `G_net = ${formatNumber(d.grossPayoff)} × (1 − ${cleanFloat(sc.taxRate)}) = ${formatMoney(d.netPayoff)}`
+              : `G_net = G_ij = ${formatMoney(d.netPayoff)} (since G_ij ≤ S_j)`}</div>
+          </div>
+
+          <div class="step-box">
+            <h4>
+              <span>5. ${isFr ? "Analyse des regrets (Savage)" : "Opportunity Regret (Savage)"}</span>
+              <span class="badge badge-plum">R_ij</span>
+            </h4>
+            <div class="kv-list">
+              <div class="kv-row"><span>${isFr ? "Avant impôts : Meilleur du scénario" : "Pre-Tax Column Best"} (${escapeHtml(preBestStrats)})</span><span class="num">${escapeHtml(formatMoney(preBest))}</span></div>
+              <div class="kv-row"><span>${isFr ? "Regret avant impôts R_ij = max − G_ij" : "Pre-Tax Regret R_ij = max − G_ij"}</span><span class="num" style="font-weight:700">${escapeHtml(formatMoney(preRegret))}</span></div>
+              <div class="kv-row"><span>${isFr ? "Après impôts : Meilleur du scénario" : "Post-Tax Column Best"} (${escapeHtml(postBestStrats)})</span><span class="num">${escapeHtml(formatMoney(postBest))}</span></div>
+              <div class="kv-row"><span>${isFr ? "Regret après impôts R_net_ij = max − G_net_ij" : "Post-Tax Regret R_net_ij = max − G_net_ij"}</span><span class="num" style="font-weight:700">${escapeHtml(formatMoney(postRegret))}</span></div>
+            </div>
+          </div>
+        `;
+
+        const totalCells = state.strategies.length * state.scenarios.length;
+        const pos = i * state.scenarios.length + j + 1;
+        document.getElementById("modal-nav-pos").textContent = `${pos} / ${totalCells}`;
+        document.getElementById("cell-modal-backdrop").classList.remove("hidden");
+      }
+
+      function closeModal() {
+        document.getElementById("cell-modal-backdrop").classList.add("hidden");
+        activeModalCell = null;
+      }
+
+      function stepModal(delta) {
+        if (!activeModalCell) return;
+        const m = state.strategies.length;
+        const n = state.scenarios.length;
+        const idx = activeModalCell.i * n + activeModalCell.j;
+        const nextIdx = (idx + delta + m * n) % (m * n);
+        renderModalBreakdown(Math.floor(nextIdx / n), nextIdx % n);
+      }
+
+      /* ================================================================
+       * 8. Language & Theme Application
+       * ================================================================ */
+      function applyLanguage() {
+        const t = I18N[lang];
+        document.documentElement.lang = lang;
+        document.getElementById("app-title").textContent = t.appTitle;
+        document.getElementById("lang-en").classList.toggle("active", lang === "en");
+        document.getElementById("lang-fr").classList.toggle("active", lang === "fr");
+
+        document.querySelectorAll("[data-i18n]").forEach(el => {
+          const key = el.getAttribute("data-i18n");
+          if (t[key]) el.textContent = t[key];
+        });
+
+        document.getElementById("minimax-note-text").innerHTML = t.minimaxNote;
+        document.getElementById("btn-reset").textContent = t.resetDefaults;
+        document.getElementById("btn-import-json").textContent = t.importJson;
+        document.getElementById("btn-export-csv").textContent = t.exportCsv;
+        document.getElementById("btn-export-json").textContent = t.exportJson;
+        document.getElementById("btn-add-strategy").textContent = t.addStrategy;
+        document.getElementById("btn-add-scenario").textContent = t.addScenario;
+        document.getElementById("btn-add-subsidy-bracket").textContent = t.addBracket;
+        document.getElementById("btn-add-price-bracket").textContent = t.addBracket;
+        document.getElementById("toggle-inputs-btn").textContent = inputsCollapsed ? t.expandInputs : t.collapseInputs;
+        document.getElementById("modal-close-btn").textContent = t.closeEsc;
+        document.getElementById("modal-prev-btn").textContent = t.prevCell;
+        document.getElementById("modal-next-btn").textContent = t.nextCell;
+
+        updateThemeButtonLabel();
+        rebuildScenariosEditor();
+        recomputeAndRenderResults();
+      }
+
+      function updateThemeButtonLabel() {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const t = I18N[lang];
+        document.getElementById("theme-label").textContent = isDark ? t.themeLight : t.themeDark;
+        document.getElementById("theme-icon").innerHTML = isDark
+          ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`
+          : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem(STORAGE_THEME_KEY);
+        const preferred = saved || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", preferred);
+        updateThemeButtonLabel();
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => toast.classList.remove("show"), 2500);
+      }
+
+      /* ================================================================
+       * 9. Exports (CSV & JSON) and JSON Import
+       * ================================================================ */
+      function downloadBlob(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function csvEsc(val) {
+        const s = String(val ?? "");
+        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }
+
+      function exportCSV() {
+        if (!lastComputed || !lastComputed.preTaxAnalysis || !lastComputed.postTaxAnalysis) return;
+        const c = lastComputed;
+        const rows = [];
+        const pushRow = arr => rows.push(arr.map(csvEsc).join(","));
+
+        pushRow(["Decision Theory Under Uncertainty - Export"]);
+        pushRow(["Currency", state.currency, "F_achat", state.fAchat, "F_vente", state.fVente, "Salvage/Unit", state.salvageValue, "Hurwicz alpha", c.alpha]);
+        pushRow([]);
+
+        pushRow(["=== STRATEGIES & PURCHASE COSTS ==="]);
+        pushRow(["Strategy", "Code", "Quantity", "Unit Price (P_achat)", "Subsidy (%)", "Total Cost", "Bracket Status"]);
+        c.strategyResults.forEach(sr => {
+          pushRow([sr.name, sr.code, sr.quantity, sr.unitPrice, sr.subsidyPct, sr.totalCost, (sr.priceMatched && sr.subsidyMatched) ? "OK" : "Fallback"]);
+        });
+        pushRow([]);
+
+        pushRow(["=== SCENARIOS ==="]);
+        pushRow(["Scenario", "Demand (D_j)", "Selling Price (P_vente)", "Tax Threshold (S_j)", "Tax Rate (%)"]);
+        state.scenarios.forEach(sc => {
+          pushRow([sc.name, sc.demand, sc.sellingPrice, sc.taxThreshold, sc.taxRatePct]);
+        });
+        pushRow([]);
+
+        const appendMatrixSection = (title, matrix, analysis) => {
+          pushRow([`=== ${title} ===`]);
+          pushRow(["Strategy", ...state.scenarios.map(s => s.name), "Wald (min)", "Laplace (mean)", `Hurwicz (a=${c.alpha})`, "Row Max (Maximax/Minimax)"]);
+          c.strategyResults.forEach((sr, i) => {
+            const rs = analysis.rowStats[i];
+            pushRow([`${sr.name} (${sr.code})`, ...matrix[i], rs.min, rs.mean, rs.hurwicz, rs.max]);
+          });
+          pushRow(["Column Best", ...analysis.colBest]);
+          pushRow([]);
+
+          pushRow([`=== ${title} - REGRET MATRIX (SAVAGE) ===`]);
+          pushRow(["Strategy", ...state.scenarios.map(s => s.name), "Max Regret"]);
+          c.strategyResults.forEach((sr, i) => {
+            pushRow([`${sr.name} (${sr.code})`, ...analysis.regretMatrix[i], analysis.rowStats[i].maxRegret]);
+          });
+          pushRow([]);
+        };
+
+        appendMatrixSection("PRE-TAX GROSS PAYOFF MATRIX (G_ij)", c.preTaxMatrix, c.preTaxAnalysis);
+        appendMatrixSection("POST-TAX NET PAYOFF MATRIX (G_net_ij)", c.postTaxMatrix, c.postTaxAnalysis);
+
+        pushRow(["=== DECISION SUMMARY COMPARISON ==="]);
+        pushRow(["Criterion", "Pre-Tax Winner", "Pre-Tax Value", "Post-Tax Winner", "Post-Tax Value"]);
+        const crits = [
+          ["Wald (Maximin)", c.preTaxAnalysis.criteria.wald, c.postTaxAnalysis.criteria.wald],
+          ["Laplace (Equiprobability)", c.preTaxAnalysis.criteria.laplace, c.postTaxAnalysis.criteria.laplace],
+          [`Hurwicz (alpha=${c.alpha})`, c.preTaxAnalysis.criteria.hurwicz, c.postTaxAnalysis.criteria.hurwicz],
+          ["Savage (Minimax Regret)", c.preTaxAnalysis.criteria.savage, c.postTaxAnalysis.criteria.savage],
+          ["Minimax (on Payoffs)", c.preTaxAnalysis.criteria.minimaxPayoff, c.postTaxAnalysis.criteria.minimaxPayoff],
+          ["Maximax", c.preTaxAnalysis.criteria.maximax, c.postTaxAnalysis.criteria.maximax]
+        ];
+        crits.forEach(([label, preC, postC]) => {
+          pushRow([
+            label,
+            formatWinnerNames(preC.indices, c.strategyResults),
+            preC.value,
+            formatWinnerNames(postC.indices, c.strategyResults),
+            postC.value
+          ]);
+        });
+
+        downloadBlob("\uFEFF" + rows.join("\r\n"), "decision-theory-results.csv", "text/csv;charset=utf-8");
+        showToast(lang === "fr" ? "Export CSV téléchargé." : "CSV exported.");
+      }
+
+      function exportJSON() {
+        if (!lastComputed) return;
+        const c = lastComputed;
+        const payload = {
+          meta: {
+            exportedAt: new Date().toISOString(),
+            version: "1.0"
+          },
+          inputs: JSON.parse(JSON.stringify(state)),
+          results: {
+            strategiesCost: c.strategyResults.map(sr => ({
+              name: sr.name,
+              code: sr.code,
+              quantity: sr.quantity,
+              unitPrice: sr.unitPrice,
+              subsidyPct: sr.subsidyPct,
+              totalCost: sr.totalCost,
+              priceMatched: sr.priceMatched,
+              subsidyMatched: sr.subsidyMatched
+            })),
+            preTax: {
+              payoffMatrix: c.preTaxMatrix,
+              regretMatrix: c.preTaxAnalysis?.regretMatrix || [],
+              rowStats: c.preTaxAnalysis?.rowStats || [],
+              criteria: c.preTaxAnalysis?.criteria || {}
+            },
+            postTax: {
+              payoffMatrix: c.postTaxMatrix,
+              regretMatrix: c.postTaxAnalysis?.regretMatrix || [],
+              rowStats: c.postTaxAnalysis?.rowStats || [],
+              criteria: c.postTaxAnalysis?.criteria || {}
+            }
+          }
+        };
+        downloadBlob(JSON.stringify(payload, null, 2), "decision-theory-results.json", "application/json;charset=utf-8");
+        showToast(lang === "fr" ? "Export JSON téléchargé." : "JSON exported.");
+      }
+
+      function importJSONFile(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            const raw = parsed.inputs || parsed;
+            if (!Array.isArray(raw.strategies) || !Array.isArray(raw.scenarios)) {
+              throw new Error("Invalid schema");
+            }
+            const def = createDefaultState();
+            state = {
+              currency: raw.currency ?? def.currency,
+              fAchat: toNum(raw.fAchat, def.fAchat),
+              fVente: toNum(raw.fVente, def.fVente),
+              salvageValue: toNum(raw.salvageValue, def.salvageValue),
+              alpha: clamp(toNum(raw.alpha, def.alpha), 0, 1),
+              fallbackSubsidyPct: toNum(raw.fallbackSubsidyPct, def.fallbackSubsidyPct),
+              fallbackUnitPrice: toNum(raw.fallbackUnitPrice, def.fallbackUnitPrice),
+              strategies: raw.strategies.map((s, idx) => ({
+                id: s.id || nextUid("s"),
+                name: String(s.name || `Strategy ${idx + 1}`),
+                code: String(s.code || `S${idx + 1}`),
+                quantity: toNum(s.quantity, 0)
+              })),
+              scenarios: raw.scenarios.map((sc, idx) => ({
+                id: sc.id || nextUid("c"),
+                name: String(sc.name || `Scenario ${idx + 1}`),
+                demand: toNum(sc.demand, 0),
+                sellingPrice: toNum(sc.sellingPrice, 0),
+                taxThreshold: toNum(sc.taxThreshold, 0),
+                taxRatePct: toNum(sc.taxRatePct, 0)
+              })),
+              subsidyBrackets: (raw.subsidyBrackets || def.subsidyBrackets).map(b => ({
+                id: b.id || nextUid("sb"),
+                min: toNum(b.min, 0),
+                max: b.unbounded ? null : toNum(b.max, 0),
+                unbounded: !!b.unbounded,
+                valuePct: toNum(b.valuePct, 0)
+              })),
+              priceBrackets: (raw.priceBrackets || def.priceBrackets).map(b => ({
+                id: b.id || nextUid("pb"),
+                min: toNum(b.min, 0),
+                max: b.unbounded ? null : toNum(b.max, 0),
+                unbounded: !!b.unbounded,
+                value: toNum(b.value, 0)
+              }))
+            };
+            rebuildAllInputEditors();
+            recomputeAndRenderResults();
+            showToast(lang === "fr" ? "Données JSON importées." : "JSON imported successfully.");
+          } catch (err) {
+            showToast(lang === "fr" ? "Fichier JSON invalide." : "Invalid JSON format.");
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      /* ================================================================
+       * 10. Event Wiring
+       * ================================================================ */
+      function bindEvents() {
+        // Theme toggle
+        document.getElementById("theme-toggle").addEventListener("click", () => {
+          const cur = document.documentElement.getAttribute("data-theme");
+          const next = cur === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          localStorage.setItem(STORAGE_THEME_KEY, next);
+          updateThemeButtonLabel();
+        });
+
+        // Language toggle
+        document.querySelectorAll("[data-lang]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            lang = btn.getAttribute("data-lang");
+            localStorage.setItem(STORAGE_LANG_KEY, lang);
+            applyLanguage();
+          });
+        });
+
+        // Precision toggle
+        document.querySelectorAll("[data-prec]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            precisionMode = btn.getAttribute("data-prec");
+            document.querySelectorAll("[data-prec]").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            recomputeAndRenderResults();
+          });
+        });
+
+        // Scope filter
+        document.querySelectorAll("[data-scope]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            scopeFilter = btn.getAttribute("data-scope");
+            document.querySelectorAll("[data-scope]").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            document.getElementById("sec-pretax-wrap").classList.toggle("view-hidden", scopeFilter === "post");
+            document.getElementById("sec-posttax-wrap").classList.toggle("view-hidden", scopeFilter === "pre");
+          });
+        });
+
+        // Sensitivity basis toggle
+        document.querySelectorAll("[data-sens]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            sensBasis = btn.getAttribute("data-sens");
+            document.querySelectorAll("[data-sens]").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            if (lastComputed) renderHurwiczSensitivity(lastComputed);
+          });
+        });
+
+        // Collapse inputs
+        document.getElementById("toggle-inputs-btn").addEventListener("click", () => {
+          inputsCollapsed = !inputsCollapsed;
+          document.getElementById("inputs-collapsible").classList.toggle("collapsed", inputsCollapsed);
+          document.getElementById("toggle-inputs-btn").textContent =
+            inputsCollapsed ? I18N[lang].expandInputs : I18N[lang].collapseInputs;
+        });
+
+        // Top actions
+        document.getElementById("btn-reset").addEventListener("click", () => {
+          state = createDefaultState();
+          rebuildAllInputEditors();
+          recomputeAndRenderResults();
+          showToast(lang === "fr" ? "Valeurs par défaut restaurées." : "Reset to default values.");
+        });
+
+        document.getElementById("btn-export-csv").addEventListener("click", exportCSV);
+        document.getElementById("btn-export-json").addEventListener("click", exportJSON);
+        document.getElementById("btn-import-json").addEventListener("click", () => {
+          document.getElementById("import-file-input").click();
+        });
+        document.getElementById("import-file-input").addEventListener("change", (e) => {
+          const file = e.target.files?.[0];
+          if (file) importJSONFile(file);
+          e.target.value = "";
+        });
+
+        // Scalar inputs
+        const bindScalar = (id, key, isString = false) => {
+          document.getElementById(id).addEventListener("input", (e) => {
+            state[key] = isString ? e.target.value : toNum(e.target.value, 0);
+            recomputeAndRenderResults();
+          });
+        };
+        bindScalar("inp-f-achat", "fAchat");
+        bindScalar("inp-f-vente", "fVente");
+        bindScalar("inp-salvage", "salvageValue");
+        bindScalar("inp-currency", "currency", true);
+        bindScalar("inp-fallback-subsidy", "fallbackSubsidyPct");
+        bindScalar("inp-fallback-price", "fallbackUnitPrice");
+
+        // Hurwicz alpha range + numeric + presets
+        document.getElementById("inp-alpha-range").addEventListener("input", (e) => {
+          state.alpha = clamp(toNum(e.target.value, 0.25), 0, 1);
+          document.getElementById("inp-alpha-num").value = state.alpha;
+          document.getElementById("alpha-pct-display").textContent =
+            `α = ${state.alpha.toFixed(2)} (${cleanFloat(state.alpha * 100)}%)`;
+          recomputeAndRenderResults();
+        });
+        document.getElementById("inp-alpha-num").addEventListener("input", (e) => {
+          const v = parseFloat(e.target.value);
+          if (Number.isFinite(v)) {
+            state.alpha = clamp(v, 0, 1);
+            document.getElementById("inp-alpha-range").value = state.alpha;
+            document.getElementById("alpha-pct-display").textContent =
+              `α = ${state.alpha.toFixed(2)} (${cleanFloat(state.alpha * 100)}%)`;
+            recomputeAndRenderResults();
+          }
+        });
+        document.querySelectorAll(".alpha-preset-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.alpha = parseFloat(btn.getAttribute("data-alpha"));
+            syncAlphaInputs();
+            recomputeAndRenderResults();
+          });
+        });
+
+        // Strategies table delegation
+        const stratBody = document.getElementById("strategies-tbody");
+        stratBody.addEventListener("input", (e) => {
+          const idx = parseInt(e.target.getAttribute("data-idx"), 10);
+          if (!Number.isInteger(idx) || !state.strategies[idx]) return;
+          if (e.target.classList.contains("strat-in-name")) state.strategies[idx].name = e.target.value;
+          if (e.target.classList.contains("strat-in-code")) state.strategies[idx].code = e.target.value;
+          if (e.target.classList.contains("strat-in-qty")) state.strategies[idx].quantity = Math.max(0, toNum(e.target.value, 0));
+          recomputeAndRenderResults();
+        });
+        stratBody.addEventListener("click", (e) => {
+          const btn = e.target.closest(".btn-del-strategy");
+          if (!btn || state.strategies.length <= 1) return;
+          const idx = parseInt(btn.getAttribute("data-idx"), 10);
+          state.strategies.splice(idx, 1);
+          rebuildStrategiesEditor();
+          recomputeAndRenderResults();
+        });
+        document.getElementById("btn-add-strategy").addEventListener("click", () => {
+          const n = state.strategies.length;
+          const letter = String.fromCharCode(65 + (n % 26));
+          const lastQ = state.strategies[n - 1]?.quantity || 10000;
+          state.strategies.push({
+            id: nextUid("s"),
+            name: `Strategy ${letter}`,
+            code: `Nb${letter}`,
+            quantity: lastQ + 5000
+          });
+          rebuildStrategiesEditor();
+          recomputeAndRenderResults();
+        });
+
+        // Scenarios table delegation
+        const scenTable = document.getElementById("scenarios-table");
+        scenTable.addEventListener("input", (e) => {
+          const idx = parseInt(e.target.getAttribute("data-idx"), 10);
+          if (!Number.isInteger(idx) || !state.scenarios[idx]) return;
+          if (e.target.classList.contains("scen-in-name")) {
+            state.scenarios[idx].name = e.target.value;
+          } else if (e.target.classList.contains("scen-in-field")) {
+            const field = e.target.getAttribute("data-field");
+            state.scenarios[idx][field] = toNum(e.target.value, 0);
+          }
+          recomputeAndRenderResults();
+        });
+        scenTable.addEventListener("click", (e) => {
+          const btn = e.target.closest(".btn-del-scenario");
+          if (!btn || state.scenarios.length <= 1) return;
+          const idx = parseInt(btn.getAttribute("data-idx"), 10);
+          state.scenarios.splice(idx, 1);
+          rebuildScenariosEditor();
+          recomputeAndRenderResults();
+        });
+        document.getElementById("btn-add-scenario").addEventListener("click", () => {
+          const n = state.scenarios.length;
+          const last = state.scenarios[n - 1] || { demand: 10000, sellingPrice: 5, taxThreshold: 5000, taxRatePct: 15 };
+          state.scenarios.push({
+            id: nextUid("c"),
+            name: `Parti ${n + 1}`,
+            demand: last.demand + 5000,
+            sellingPrice: cleanFloat(last.sellingPrice + 0.5),
+            taxThreshold: last.taxThreshold + 2000,
+            taxRatePct: last.taxRatePct
+          });
+          rebuildScenariosEditor();
+          recomputeAndRenderResults();
+        });
+
+        // Bracket editors delegation
+        const wireBracketBody = (tbodyId, kind) => {
+          const body = document.getElementById(tbodyId);
+          const arrKey = kind === "subsidy" ? "subsidyBrackets" : "priceBrackets";
+          const valKey = kind === "subsidy" ? "valuePct" : "value";
+
+          body.addEventListener("input", (e) => {
+            const idx = parseInt(e.target.getAttribute("data-idx"), 10);
+            const list = state[arrKey];
+            if (!Number.isInteger(idx) || !list[idx]) return;
+            if (e.target.classList.contains("br-in-min")) list[idx].min = toNum(e.target.value, 0);
+            if (e.target.classList.contains("br-in-max")) list[idx].max = toNum(e.target.value, 0);
+            if (e.target.classList.contains("br-in-val")) list[idx][valKey] = toNum(e.target.value, 0);
+            recomputeAndRenderResults();
+          });
+
+          body.addEventListener("change", (e) => {
+            if (!e.target.classList.contains("br-in-unbounded")) return;
+            const idx = parseInt(e.target.getAttribute("data-idx"), 10);
+            const list = state[arrKey];
+            if (!list[idx]) return;
+            list[idx].unbounded = e.target.checked;
+            if (e.target.checked) {
+              list[idx].max = null;
+            } else if (list[idx].max === null) {
+              list[idx].max = list[idx].min + 5000;
+            }
+            rebuildBracketsEditor(tbodyId, list, kind);
+            recomputeAndRenderResults();
+          });
+
+          body.addEventListener("click", (e) => {
+            const btn = e.target.closest(".btn-del-bracket");
+            const list = state[arrKey];
+            if (!btn || list.length <= 1) return;
+            const idx = parseInt(btn.getAttribute("data-idx"), 10);
+            list.splice(idx, 1);
+            rebuildBracketsEditor(tbodyId, list, kind);
+            recomputeAndRenderResults();
+          });
+        };
+
+        wireBracketBody("subsidy-brackets-tbody", "subsidy");
+        wireBracketBody("price-brackets-tbody", "price");
+
+        document.getElementById("btn-add-subsidy-bracket").addEventListener("click", () => {
+          const list = state.subsidyBrackets;
+          const last = list[list.length - 1];
+          const baseMin = last ? (last.unbounded ? last.min + 5000 : toNum(last.max, last.min) + 1) : 0;
+          if (last && last.unbounded) {
+            last.unbounded = false;
+            last.max = baseMin - 1;
+          }
+          list.push({ id: nextUid("sb"), min: baseMin, max: null, unbounded: true, valuePct: last ? last.valuePct + 1 : 0 });
+          rebuildBracketsEditor("subsidy-brackets-tbody", list, "subsidy");
+          recomputeAndRenderResults();
+        });
+
+        document.getElementById("btn-add-price-bracket").addEventListener("click", () => {
+          const list = state.priceBrackets;
+          const last = list[list.length - 1];
+          const baseMin = last ? (last.unbounded ? last.min + 5000 : toNum(last.max, last.min) + 1) : 0;
+          if (last && last.unbounded) {
+            last.unbounded = false;
+            last.max = baseMin - 1;
+          }
+          list.push({ id: nextUid("pb"), min: baseMin, max: null, unbounded: true, value: last ? Math.max(0.5, cleanFloat(last.value - 0.25)) : 2.0 });
+          rebuildBracketsEditor("price-brackets-tbody", list, "price");
+          recomputeAndRenderResults();
+        });
+
+        // Matrix cell click -> Breakdown Modal
+        ["pretax-payoff-table", "pretax-regret-table", "posttax-payoff-table", "posttax-regret-table"].forEach(id => {
+          document.getElementById(id).addEventListener("click", (e) => {
+            const cell = e.target.closest("[data-cell-i][data-cell-j]");
+            if (!cell) return;
+            const i = parseInt(cell.getAttribute("data-cell-i"), 10);
+            const j = parseInt(cell.getAttribute("data-cell-j"), 10);
+            renderModalBreakdown(i, j);
+          });
+        });
+
+        // Modal controls
+        document.getElementById("modal-close-btn").addEventListener("click", closeModal);
+        document.getElementById("modal-prev-btn").addEventListener("click", () => stepModal(-1));
+        document.getElementById("modal-next-btn").addEventListener("click", () => stepModal(1));
+        document.getElementById("cell-modal-backdrop").addEventListener("click", (e) => {
+          if (e.target.id === "cell-modal-backdrop") closeModal();
+        });
+        document.addEventListener("keydown", (e) => {
+          const modalOpen = !document.getElementById("cell-modal-backdrop").classList.contains("hidden");
+          if (!modalOpen) return;
+          if (e.key === "Escape") closeModal();
+          if (e.key === "ArrowLeft") stepModal(-1);
+          if (e.key === "ArrowRight") stepModal(1);
+        });
+      }
+
+      /* ================================================================
+       * 11. Boot
+       * ================================================================ */
+      initTheme();
+      rebuildAllInputEditors();
+      bindEvents();
+      applyLanguage();
+    })();
+  </script>
+</body>
+</html>
